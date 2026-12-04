@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>17.85kHz MFSK Ultrasonic Chat</title>
+  <title>WebRTC P2P Encrypted Chat</title>
   <style>
     :root {
       --bg: #0d1117;
@@ -13,6 +13,7 @@
       --accent-glow: rgba(88, 166, 255, 0.25);
       --green: #3fb950;
       --red: #f85149;
+      --yellow: #d29922;
       --text: #e6edf3;
       --muted: #8b949e;
     }
@@ -36,7 +37,7 @@
       display: flex;
       flex-direction: column;
       height: 94vh;
-      max-height: 840px;
+      max-height: 860px;
     }
     .header {
       padding: 14px 18px;
@@ -53,73 +54,38 @@
       letter-spacing: 0.5px;
       color: var(--accent);
     }
-
-    /* Toggle Switch Styling */
-    .rx-switch-wrap {
+    .status-pill {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       background: #161b22;
       border: 1px solid var(--border);
       padding: 6px 12px;
       border-radius: 999px;
-      cursor: pointer;
-      user-select: none;
-    }
-    .rx-switch-label {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
-      color: var(--text);
     }
-    .switch {
-      position: relative;
-      display: inline-block;
-      width: 44px;
-      height: 24px;
-    }
-    .switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-    .slider-pill {
-      position: absolute;
-      cursor: pointer;
-      top: 0; left: 0; right: 0; bottom: 0;
-      background-color: #30363d;
-      transition: 0.25s;
-      border-radius: 24px;
-    }
-    .slider-pill:before {
-      position: absolute;
-      content: "";
-      height: 18px;
-      width: 18px;
-      left: 3px;
-      bottom: 3px;
-      background-color: #fff;
-      transition: 0.25s;
+    .dot {
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
+      background: var(--red);
     }
-    input:checked + .slider-pill {
-      background-color: var(--green);
-      box-shadow: 0 0 10px rgba(63, 185, 80, 0.5);
-    }
-    input:checked + .slider-pill:before {
-      transform: translateX(20px);
+    .dot.connecting { background: var(--yellow); }
+    .dot.connected {
+      background: var(--green);
+      box-shadow: 0 0 8px rgba(63, 185, 80, 0.6);
     }
 
     .controls {
       display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-columns: 1fr auto;
       gap: 12px;
+      align-items: end;
       padding: 12px 18px;
       border-bottom: 1px solid var(--border);
       background: #12161d;
       font-size: 12px;
-    }
-    @media (max-width: 540px) {
-      .controls { grid-template-columns: 1fr; }
     }
     .control-group {
       display: flex;
@@ -138,47 +104,47 @@
       font-weight: bold;
       letter-spacing: 4px;
       text-transform: uppercase;
-      padding: 6px 10px;
+      padding: 7px 10px;
       border-radius: 6px;
       font-size: 15px;
       width: 100%;
     }
-    input[type="range"] {
-      accent-color: var(--accent);
-      cursor: pointer;
+
+    /* Handshake Drawer */
+    .handshake-panel {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: #0d1218;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 13px;
+    }
+    .handshake-panel.hidden { display: none; }
+    .step-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .code-box {
+      display: flex;
+      gap: 8px;
       width: 100%;
     }
-    .meter-bar {
-      padding: 8px 18px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 12px;
-      color: var(--muted);
-    }
-    .meter-track {
-      position: relative;
+    textarea {
       flex: 1;
-      height: 8px;
+      height: 54px;
       background: var(--bg);
-      border-radius: 4px;
-      overflow: hidden;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 8px;
+      font-family: monospace;
+      font-size: 11px;
+      resize: none;
     }
-    .meter-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--green);
-      transition: width 0.04s linear;
-    }
-    .meter-thresh {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      width: 2px;
-      background: var(--red);
-      left: 35%;
-    }
+
     .chat-box {
       flex: 1;
       padding: 18px;
@@ -207,11 +173,14 @@
       border: 1px solid var(--border);
       border-bottom-left-radius: 2px;
     }
-    .msg.live {
-      align-self: flex-start;
+    .msg.system {
+      align-self: center;
+      max-width: 94%;
       background: transparent;
-      border: 1px dashed var(--accent);
-      color: var(--accent);
+      border: 1px dashed var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
     }
     .msg-meta {
       font-size: 11px;
@@ -240,100 +209,88 @@
       border-color: var(--accent);
       box-shadow: 0 0 0 3px var(--accent-glow);
     }
-    button.send-btn {
+    button {
       background: var(--accent);
       color: #090c10;
       border: none;
-      padding: 9px 18px;
+      padding: 9px 14px;
       border-radius: 8px;
       font-weight: 700;
       cursor: pointer;
-      font-size: 14px;
+      font-size: 13px;
+      white-space: nowrap;
     }
-    button.send-btn:hover { opacity: 0.9; }
+    button:hover { opacity: 0.9; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.secondary {
+      background: #21262d;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button.green {
+      background: var(--green);
+      color: #090c10;
+    }
   </style>
 </head>
 <body>
 
 <div class="app">
   <div class="header">
-    <h2>⚡ 17.85kHz MFSK CHAT</h2>
-    <label class="rx-switch-wrap" for="rxToggle">
-      <span class="rx-switch-label" id="rxLabel">Receive Messages</span>
-      <span class="switch">
-        <input type="checkbox" id="rxToggle" onchange="toggleReceiving(this.checked)" />
-        <span class="slider-pill"></span>
-      </span>
-    </label>
+    <h2>⚡ P2P WEBRTC CHAT</h2>
+    <div class="status-pill">
+      <span id="statusDot" class="dot"></span>
+      <span id="statusText">Disconnected</span>
+    </div>
   </div>
 
   <div class="controls">
     <div class="control-group">
-      <label><span>4-Letter Key</span> <span id="keyStatus" style="color:var(--green)">Valid</span></label>
+      <label><span>4-Letter Cipher Key</span> <span id="keyStatus" style="color:var(--green)">Valid</span></label>
       <input type="text" id="cipherKey" class="key-input" maxlength="4" value="NOVA" oninput="validateKey()" />
     </div>
-    <div class="control-group">
-      <label><span>Speed</span> <span id="speedDisplay">8 chars/s</span></label>
-      <input type="range" id="speedSlider" min="3" max="15" value="8" oninput="updateSpeed()" />
-    </div>
-    <div class="control-group">
-      <label><span>Squash Noise</span> <span id="threshDisplay">90</span></label>
-      <input type="range" id="threshSlider" min="30" max="220" value="90" oninput="updateThresh()" />
-    </div>
+    <button class="secondary" id="toggleDrawerBtn" onclick="toggleHandshake()">Hide Connect</button>
   </div>
 
-  <div class="meter-bar">
-    <span>17.85kHz+:</span>
-    <div class="meter-track">
-      <div id="signalMeter" class="meter-fill"></div>
-      <div id="threshMarker" class="meter-thresh" style="left: 35%;"></div>
+  <div class="handshake-panel" id="handshakePanel">
+    <div class="step-row">
+      <button onclick="createOffer()">1. Create Invite (iPad A)</button>
+      <button class="secondary" onclick="acceptOfferAndCreateAnswer()">2. Paste Invite &amp; Reply (iPad B)</button>
+      <button class="green" onclick="finalizeConnection()">3. Paste Reply &amp; Connect (iPad A)</button>
     </div>
-    <span id="statusText">Idle</span>
+    <div class="code-box">
+      <textarea id="signalCode" placeholder="Tap 'Create Invite' on iPad A, or paste an Invite/Reply code here..."></textarea>
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <button class="secondary" onclick="copyCode()">Copy</button>
+        <button class="secondary" onclick="pasteCode()">Paste</button>
+      </div>
+    </div>
   </div>
 
   <div class="chat-box" id="chatBox">
-    <div class="msg received">
-      <strong>16-Tone MFSK Ready (17,850 Hz – 19,200 Hz)</strong><br/>
-      Turn on <strong>Receive Messages</strong> in the top right and set your device media volume to <strong>100%</strong>. Match your <strong>4-Letter Key</strong> and <strong>Speed</strong> on both iPads.
+    <div class="msg system">
+      <strong>Direct Browser-to-Browser Chat</strong><br/>
+      Match your <strong>4-Letter Key</strong> on both devices, then use the 3-step handshake above to link directly without any server.
     </div>
   </div>
 
   <div class="input-area">
-    <input type="text" id="msgInput" placeholder="Type message..." onkeydown="if(event.key==='Enter') sendMessage()" />
-    <button class="send-btn" onclick="sendMessage()">Send</button>
+    <input type="text" id="msgInput" placeholder="Connect first to send messages..." disabled onkeydown="if(event.key==='Enter') sendMessage()" />
+    <button id="sendBtn" onclick="sendMessage()" disabled>Send</button>
   </div>
 </div>
 
 <script>
-  // 16-Tone MFSK Frequency Allocation (Lowest data tone = 17,850 Hz)
-  // Start Frame = 17,700 Hz | Data Tones 0..15 = 17,850 Hz to 19,050 Hz (80 Hz steps) | End Frame = 19,200 Hz
-  const START_FREQ = 17700;
-  const BASE_FREQ = 17850;
-  const STEP_FREQ = 80;
-  const END_FREQ = 19200;
+  let pc = null;
+  let dataChannel = null;
 
-  let audioCtx;
-  let isReceiving = false;
-  let micStream;
-  let analyser;
-  let charsPerSec = 8;
-  let noiseFloor = 90;
-
-  function getSymbolDuration() {
-    // 2 symbols (nibbles) per character
-    return 1.0 / (charsPerSec * 2);
-  }
-
-  function updateSpeed() {
-    charsPerSec = parseInt(document.getElementById('speedSlider').value, 10);
-    document.getElementById('speedDisplay').innerText = `${charsPerSec} chars/s`;
-  }
-
-  function updateThresh() {
-    noiseFloor = parseInt(document.getElementById('threshSlider').value, 10);
-    document.getElementById('threshDisplay').innerText = noiseFloor;
-    document.getElementById('threshMarker').style.left = `${(noiseFloor / 255) * 100}%`;
-  }
+  // Uses Google's public STUN server to discover network paths (no messages pass through it)
+  const RTC_CONFIG = {
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' }
+    ]
+  };
 
   function validateKey() {
     const input = document.getElementById('cipherKey');
@@ -353,7 +310,7 @@
     return k.length === 4 ? k : 'AAAA';
   }
 
-  // Full printable ASCII Vigenere cipher (codes 32..126)
+  // Printable ASCII Vigenere Cipher (codes 32..126)
   function vigenereAscii(text, key, decrypt = false) {
     let result = '';
     for (let i = 0; i < text.length; i++) {
@@ -370,6 +327,24 @@
     return result;
   }
 
+  function setStatus(state, text) {
+    const dot = document.getElementById('statusDot');
+    const label = document.getElementById('statusText');
+    dot.className = 'dot ' + (state || '');
+    label.innerText = text;
+  }
+
+  function toggleHandshake() {
+    const panel = document.getElementById('handshakePanel');
+    const btn = document.getElementById('toggleDrawerBtn');
+    panel.classList.toggle('hidden');
+    btn.innerText = panel.classList.contains('hidden') ? 'Show Connect' : 'Hide Connect';
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
   function appendMessage(type, text, meta = '') {
     const chat = document.getElementById('chatBox');
     const div = document.createElement('div');
@@ -377,256 +352,176 @@
     div.innerHTML = `<div>${escapeHtml(text)}</div>${meta ? `<div class="msg-meta">${escapeHtml(meta)}</div>` : ''}`;
     chat.appendChild(div);
     chat.scrollTop = chat.scrollHeight;
-    return div;
   }
 
-  function escapeHtml(str) {
-    return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  // Wait for ICE candidate gathering to finish so the code is completely self-contained
+  function waitForIceGathering(peerConnection) {
+    return new Promise((resolve) => {
+      if (peerConnection.iceGatheringState === 'complete') {
+        resolve();
+        return;
+      }
+      const timeout = setTimeout(resolve, 2500);
+      peerConnection.onicegatheringstatechange = () => {
+        if (peerConnection.iceGatheringState === 'complete') {
+          clearTimeout(timeout);
+          resolve();
+        }
+      };
+    });
   }
 
-  // --- MAXIMUM VOLUME MFSK SENDER ---
-  async function sendMessage() {
+  function encodeSignal(desc) {
+    return btoa(JSON.stringify({ t: desc.type, s: desc.sdp }));
+  }
+
+  function decodeSignal(str) {
+    const obj = JSON.parse(atob(str.trim()));
+    return new RTCSessionDescription({ type: obj.t, sdp: obj.s });
+  }
+
+  function setupPeerConnection() {
+    if (pc) pc.close();
+    pc = new RTCPeerConnection(RTC_CONFIG);
+
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'connected') {
+        setStatus('connected', 'Connected P2P');
+      } else if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed') {
+        setStatus('', 'Disconnected');
+        document.getElementById('msgInput').disabled = true;
+        document.getElementById('sendBtn').disabled = true;
+      }
+    };
+
+    pc.ondatachannel = (event) => {
+      wireDataChannel(event.channel);
+    };
+  }
+
+  function wireDataChannel(channel) {
+    dataChannel = channel;
+    dataChannel.onopen = () => {
+      setStatus('connected', 'Connected P2P');
+      const input = document.getElementById('msgInput');
+      input.disabled = false;
+      input.placeholder = 'Type encrypted message...';
+      document.getElementById('sendBtn').disabled = false;
+      document.getElementById('handshakePanel').classList.add('hidden');
+      document.getElementById('toggleDrawerBtn').innerText = 'Show Connect';
+      appendMessage('system', 'Direct peer-to-peer encrypted tunnel established.');
+    };
+
+    dataChannel.onmessage = (event) => {
+      const cipherText = event.data;
+      const key = getValidKey();
+      const decrypted = vigenereAscii(cipherText, key, true);
+      appendMessage('received', decrypted, `Decrypted [${key}] • Raw: ${cipherText}`);
+    };
+
+    dataChannel.onclose = () => {
+      setStatus('', 'Disconnected');
+      document.getElementById('msgInput').disabled = true;
+      document.getElementById('sendBtn').disabled = true;
+      appendMessage('system', 'Peer disconnected.');
+    };
+  }
+
+  // STEP 1: iPad A creates initial offer code
+  async function createOffer() {
+    try {
+      setStatus('connecting', 'Generating Invite...');
+      setupPeerConnection();
+      const channel = pc.createDataChannel('secure-chat', { ordered: true });
+      wireDataChannel(channel);
+
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await waitForIceGathering(pc);
+
+      document.getElementById('signalCode').value = encodeSignal(pc.localDescription);
+      setStatus('connecting', 'Waiting for Reply...');
+      appendMessage('system', 'Invite code generated. Tap Copy and send it to iPad B.');
+    } catch (err) {
+      alert('Failed to create invite: ' + err.message);
+      setStatus('', 'Error');
+    }
+  }
+
+  // STEP 2: iPad B pastes offer code and generates reply code
+  async function acceptOfferAndCreateAnswer() {
+    const rawCode = document.getElementById('signalCode').value.trim();
+    if (!rawCode) {
+      alert('Paste the Invite code from iPad A into the box first.');
+      return;
+    }
+    try {
+      setStatus('connecting', 'Generating Reply...');
+      setupPeerConnection();
+      const offerDesc = decodeSignal(rawCode);
+      await pc.setRemoteDescription(offerDesc);
+
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      await waitForIceGathering(pc);
+
+      document.getElementById('signalCode').value = encodeSignal(pc.localDescription);
+      setStatus('connecting', 'Send Reply to iPad A...');
+      appendMessage('system', 'Reply code ready. Tap Copy and send it back to iPad A.');
+    } catch (err) {
+      alert('Invalid Invite code. Make sure you copied the entire string.');
+      setStatus('', 'Error');
+    }
+  }
+
+  // STEP 3: iPad A pastes reply code to complete handshake
+  async function finalizeConnection() {
+    const rawCode = document.getElementById('signalCode').value.trim();
+    if (!rawCode || !pc) {
+      alert('Create an Invite first, then paste the Reply code from iPad B.');
+      return;
+    }
+    try {
+      setStatus('connecting', 'Linking...');
+      const answerDesc = decodeSignal(rawCode);
+      await pc.setRemoteDescription(answerDesc);
+    } catch (err) {
+      alert('Invalid Reply code. Make sure you copied the entire string from iPad B.');
+      setStatus('', 'Error');
+    }
+  }
+
+  function sendMessage() {
     const input = document.getElementById('msgInput');
     const raw = input.value.replace(/[^\x20-\x7E]/g, '').trim();
-    if (!raw) return;
+    if (!raw || !dataChannel || dataChannel.readyState !== 'open') return;
 
     const key = getValidKey();
     const encrypted = vigenereAscii(raw, key, false);
+    dataChannel.send(encrypted);
+
+    appendMessage('sent', raw, `Encrypted [${key}]: ${encrypted}`);
     input.value = '';
-
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') await audioCtx.resume();
-
-    // Master output chain for maximum clean physical speaker output
-    const masterGain = audioCtx.createGain();
-    masterGain.gain.setValueAtTime(1.0, audioCtx.currentTime);
-
-    const limiter = audioCtx.createDynamicsCompressor();
-    limiter.threshold.setValueAtTime(-1.0, audioCtx.currentTime);
-    limiter.knee.setValueAtTime(0, audioCtx.currentTime);
-    limiter.ratio.setValueAtTime(20, audioCtx.currentTime);
-    limiter.attack.setValueAtTime(0.001, audioCtx.currentTime);
-    limiter.release.setValueAtTime(0.05, audioCtx.currentTime);
-
-    masterGain.connect(limiter);
-    limiter.connect(audioCtx.destination);
-
-    const symDur = getSymbolDuration();
-    let t = audioCtx.currentTime + 0.08;
-
-    // 1. Start Preamble Tone (2x symbol duration for reliable lock-on)
-    scheduleTone(masterGain, START_FREQ, t, symDur * 2);
-    t += symDur * 2;
-
-    // 2. Encode each encrypted character as two 4-bit nibbles (high nibble, low nibble)
-    for (let i = 0; i < encrypted.length; i++) {
-      const byte = encrypted.charCodeAt(i);
-      const highNibble = (byte >> 4) & 0x0F;
-      const lowNibble = byte & 0x0F;
-
-      scheduleTone(masterGain, BASE_FREQ + highNibble * STEP_FREQ, t, symDur);
-      t += symDur;
-      scheduleTone(masterGain, BASE_FREQ + lowNibble * STEP_FREQ, t, symDur);
-      t += symDur;
-    }
-
-    // 3. End Frame Tone (2x symbol duration)
-    scheduleTone(masterGain, END_FREQ, t, symDur * 2);
-    t += symDur * 2;
-
-    appendMessage('sent', raw, `16-MFSK [${key}] • ${encrypted.length} bytes @ ${charsPerSec} chars/s`);
-    document.getElementById('statusText').innerText = 'Transmitting MAX...';
-
-    const totalMs = (t - audioCtx.currentTime) * 1000;
-    setTimeout(() => {
-      document.getElementById('statusText').innerText = isReceiving ? 'Listening...' : 'Idle';
-    }, totalMs);
   }
 
-  function scheduleTone(destination, freq, start, duration) {
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, start);
-
-    // Ultra-fast 2ms edge ramp to prevent audible speaker clicks while keeping 100% power
-    const ramp = Math.min(0.002, duration * 0.15);
-    gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.linearRampToValueAtTime(1.0, start + ramp);
-    gain.gain.setValueAtTime(1.0, start + duration - ramp);
-    gain.gain.linearRampToValueAtTime(0.0001, start + duration);
-
-    osc.connect(gain);
-    gain.connect(destination);
-    osc.start(start);
-    osc.stop(start + duration);
-  }
-
-  // --- MFSK RECEIVER ---
-  async function toggleReceiving(enabled) {
-    const toggle = document.getElementById('rxToggle');
-    const status = document.getElementById('statusText');
-
-    if (!enabled) {
-      isReceiving = false;
-      if (micStream) micStream.getTracks().forEach(t => t.stop());
-      status.innerText = 'Idle';
-      document.getElementById('signalMeter').style.width = '0%';
-      return;
-    }
-
+  async function copyCode() {
+    const box = document.getElementById('signalCode');
+    if (!box.value) return;
+    box.select();
     try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') await audioCtx.resume();
-
-      micStream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-      });
-
-      const source = audioCtx.createMediaStreamSource(micStream);
-      analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 4096; // High frequency resolution (~11.7 Hz per bin at 48kHz)
-      analyser.smoothingTimeConstant = 0.15;
-      source.connect(analyser);
-
-      isReceiving = true;
-      status.innerText = 'Listening...';
-      listenLoop();
-    } catch (err) {
-      toggle.checked = false;
-      isReceiving = false;
-      alert(`Microphone Locked (${err.name})\n\nAllow Microphone access in Safari Website Settings.`);
-      appendMessage('received', `⚠️ Mic Error (${err.name}): ${err.message}`);
+      await navigator.clipboard.writeText(box.value);
+    } catch {
+      document.execCommand('copy');
     }
   }
 
-  function listenLoop() {
-    const bufferLength = analyser.frequencyBinCount;
-    const dataArray = new Uint8Array(bufferLength);
-    const nyquist = audioCtx.sampleRate / 2;
-
-    const freqToBin = (f) => Math.round((f / nyquist) * bufferLength);
-    const startBin = freqToBin(START_FREQ);
-    const endBin = freqToBin(END_FREQ);
-    const dataBins = Array.from({ length: 16 }, (_, i) => freqToBin(BASE_FREQ + i * STEP_FREQ));
-
-    function getPeakAtBin(bin) {
-      return Math.max(dataArray[bin - 1] || 0, dataArray[bin] || 0, dataArray[bin + 1] || 0);
+  async function pasteCode() {
+    try {
+      const text = await navigator.clipboard.readText();
+      document.getElementById('signalCode').value = text;
+    } catch {
+      document.getElementById('signalCode').focus();
     }
-
-    let state = 'IDLE'; // IDLE | SYNC | DATA
-    let frameStartTime = 0;
-    let lastSampleIndex = -1;
-    let nibbleBuffer = [];
-    let liveBubble = null;
-
-    function tick() {
-      if (!isReceiving) return;
-
-      analyser.getByteFrequencyData(dataArray);
-
-      const startVal = getPeakAtBin(startBin);
-      const endVal = getPeakAtBin(endBin);
-
-      let maxDataVal = 0;
-      let bestNibble = 0;
-      for (let i = 0; i < 16; i++) {
-        const val = getPeakAtBin(dataBins[i]);
-        if (val > maxDataVal) {
-          maxDataVal = val;
-          bestNibble = i;
-        }
-      }
-
-      const overallPeak = Math.max(startVal, maxDataVal, endVal);
-      document.getElementById('signalMeter').style.width = `${Math.min(100, (overallPeak / 255) * 100)}%`;
-
-      const now = performance.now();
-      const symMs = getSymbolDuration() * 1000;
-
-      if (state === 'IDLE') {
-        if (startVal > noiseFloor && startVal > maxDataVal) {
-          state = 'SYNC';
-          frameStartTime = now;
-          nibbleBuffer = [];
-          lastSampleIndex = -1;
-        }
-      } else if (state === 'SYNC') {
-        // Wait for 2x start preamble duration to finish before sampling data symbols
-        if (now - frameStartTime >= symMs * 1.85) {
-          state = 'DATA';
-          frameStartTime = now;
-          lastSampleIndex = -1;
-        }
-      } else if (state === 'DATA') {
-        const elapsed = now - frameStartTime;
-        const symIndex = Math.floor(elapsed / symMs);
-        const posInSymbol = (elapsed % symMs) / symMs;
-
-        // Sample right in the middle of each symbol window (40% to 65%) for cleanest tone lock
-        if (symIndex > lastSampleIndex && posInSymbol >= 0.4) {
-          lastSampleIndex = symIndex;
-
-          // Check for End Tone or signal drop timeout
-          if ((endVal > noiseFloor && endVal > maxDataVal) || overallPeak < noiseFloor * 0.6) {
-            finalizeMessage();
-            state = 'IDLE';
-          } else {
-            nibbleBuffer.push(bestNibble);
-            if (nibbleBuffer.length % 2 === 0) {
-              updateLivePreview();
-            }
-          }
-        }
-
-        // Safety timeout (max 15 seconds per burst)
-        if (elapsed > 15000) {
-          finalizeMessage();
-          state = 'IDLE';
-        }
-      }
-
-      requestAnimationFrame(tick);
-    }
-
-    function decodeNibbles() {
-      let cipherText = '';
-      for (let i = 0; i + 1 < nibbleBuffer.length; i += 2) {
-        const byte = (nibbleBuffer[i] << 4) | nibbleBuffer[i + 1];
-        if (byte >= 32 && byte <= 126) {
-          cipherText += String.fromCharCode(byte);
-        }
-      }
-      return cipherText;
-    }
-
-    function updateLivePreview() {
-      const cipherText = decodeNibbles();
-      if (!cipherText) return;
-      const decrypted = vigenereAscii(cipherText, getValidKey(), true);
-      const display = `Receiving: ${decrypted}`;
-      if (!liveBubble) {
-        liveBubble = appendMessage('live', display);
-      } else {
-        liveBubble.firstChild.innerText = display;
-      }
-    }
-
-    function finalizeMessage() {
-      const cipherText = decodeNibbles();
-      if (liveBubble) {
-        liveBubble.remove();
-        liveBubble = null;
-      }
-      if (cipherText.length > 0) {
-        const key = getValidKey();
-        const decrypted = vigenereAscii(cipherText, key, true);
-        appendMessage('received', decrypted, `16-MFSK Decrypted [${key}]`);
-      }
-      nibbleBuffer = [];
-    }
-
-    tick();
   }
 
   window.addEventListener('load', () => {
@@ -634,10 +529,6 @@
     if (params.has('key')) {
       document.getElementById('cipherKey').value = params.get('key');
       validateKey();
-    }
-    if (params.has('speed')) {
-      document.getElementById('speedSlider').value = params.get('speed');
-      updateSpeed();
     }
   });
 </script>

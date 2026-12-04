@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WebRTC P2P Encrypted Chat</title>
+  <title>WebRTC QR P2P Encrypted Chat</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
       --bg: #0d1117;
@@ -29,7 +30,7 @@
     }
     .app {
       width: 100%;
-      max-width: 680px;
+      max-width: 720px;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -37,7 +38,7 @@
       display: flex;
       flex-direction: column;
       height: 94vh;
-      max-height: 860px;
+      max-height: 880px;
     }
     .header {
       padding: 14px 18px;
@@ -110,15 +111,17 @@
       width: 100%;
     }
 
-    /* Handshake Drawer */
+    /* Handshake & QR Drawer */
     .handshake-panel {
       padding: 14px 18px;
       border-bottom: 1px solid var(--border);
       background: #0d1218;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
       font-size: 13px;
+      max-height: 58vh;
+      overflow-y: auto;
     }
     .handshake-panel.hidden { display: none; }
     .step-row {
@@ -127,6 +130,40 @@
       gap: 8px;
       align-items: center;
     }
+    .qr-area {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+    @media (max-width: 560px) {
+      .qr-area { grid-template-columns: 1fr; justify-items: center; }
+    }
+    .qr-box {
+      background: #ffffff;
+      padding: 10px;
+      border-radius: 10px;
+      min-width: 196px;
+      min-height: 196px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #0d1117;
+      font-size: 12px;
+      text-align: center;
+      font-weight: 600;
+    }
+    .qr-box img, .qr-box canvas {
+      display: block;
+      max-width: 180px;
+      height: auto;
+    }
+    .side-controls {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
     .code-box {
       display: flex;
       gap: 8px;
@@ -134,7 +171,7 @@
     }
     textarea {
       flex: 1;
-      height: 54px;
+      height: 56px;
       background: var(--bg);
       border: 1px solid var(--border);
       color: var(--text);
@@ -143,6 +180,20 @@
       font-family: monospace;
       font-size: 11px;
       resize: none;
+    }
+    .scanner-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 280px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 2px solid var(--accent);
+      background: #000;
+    }
+    .scanner-wrap.hidden { display: none; }
+    video#qrVideo {
+      width: 100%;
+      display: block;
     }
 
     .chat-box {
@@ -231,13 +282,17 @@
       background: var(--green);
       color: #090c10;
     }
+    button.red {
+      background: var(--red);
+      color: #fff;
+    }
   </style>
 </head>
 <body>
 
 <div class="app">
   <div class="header">
-    <h2>⚡ P2P WEBRTC CHAT</h2>
+    <h2>⚡ QR P2P ENCRYPTED CHAT</h2>
     <div class="status-pill">
       <span id="statusDot" class="dot"></span>
       <span id="statusText">Disconnected</span>
@@ -254,23 +309,39 @@
 
   <div class="handshake-panel" id="handshakePanel">
     <div class="step-row">
-      <button onclick="createOffer()">1. Create Invite (iPad A)</button>
-      <button class="secondary" onclick="acceptOfferAndCreateAnswer()">2. Paste Invite &amp; Reply (iPad B)</button>
-      <button class="green" onclick="finalizeConnection()">3. Paste Reply &amp; Connect (iPad A)</button>
+      <button onclick="createOffer()">1. Create Invite QR (iPad A)</button>
+      <button class="secondary" id="scanBtn" onclick="toggleScanner()">📷 Scan QR</button>
+      <button class="secondary" onclick="acceptOfferAndCreateAnswer()">2. Make Reply QR (iPad B)</button>
+      <button class="green" onclick="finalizeConnection()">3. Connect (iPad A)</button>
     </div>
-    <div class="code-box">
-      <textarea id="signalCode" placeholder="Tap 'Create Invite' on iPad A, or paste an Invite/Reply code here..."></textarea>
-      <div style="display:flex; flex-direction:column; gap:6px;">
-        <button class="secondary" onclick="copyCode()">Copy</button>
-        <button class="secondary" onclick="pasteCode()">Paste</button>
+
+    <div class="scanner-wrap hidden" id="scannerWrap">
+      <video id="qrVideo" playsinline muted></video>
+    </div>
+
+    <div class="qr-area">
+      <div class="qr-box" id="qrContainer">QR Code will appear here</div>
+      <div class="side-controls">
+        <div style="color:var(--muted); font-size:12px;">
+          Point the other iPad's camera at the QR code using <strong>Scan QR</strong> (or type/paste the raw token below):
+        </div>
+        <div class="code-box">
+          <textarea id="signalCode" placeholder="Token text appears here automatically when generated or scanned..."></textarea>
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            <button class="secondary" onclick="copyCode()">Copy</button>
+            <button class="secondary" onclick="pasteCode()">Paste</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
   <div class="chat-box" id="chatBox">
     <div class="msg system">
-      <strong>Direct Browser-to-Browser Chat</strong><br/>
-      Match your <strong>4-Letter Key</strong> on both devices, then use the 3-step handshake above to link directly without any server.
+      <strong>QR Peer-to-Peer Encrypted Chat</strong><br/>
+      1. Tap <strong>Create Invite QR</strong> on iPad A.<br/>
+      2. On iPad B, tap <strong>Scan QR</strong> (automatically creates Reply QR).<br/>
+      3. On iPad A, tap <strong>Scan QR</strong> to scan iPad B's Reply QR and lock in the connection.
     </div>
   </div>
 
@@ -283,8 +354,9 @@
 <script>
   let pc = null;
   let dataChannel = null;
+  let scanStream = null;
+  let isScanning = false;
 
-  // Uses Google's public STUN server to discover network paths (no messages pass through it)
   const RTC_CONFIG = {
     iceServers: [
       { urls: 'stun:stun.l.google.com:19302' },
@@ -301,236 +373,4 @@
       status.style.color = 'var(--green)';
     } else {
       status.innerText = 'Need 4 letters';
-      status.style.color = 'var(--red)';
-    }
-  }
-
-  function getValidKey() {
-    const k = document.getElementById('cipherKey').value.toUpperCase().replace(/[^A-Z]/g, '');
-    return k.length === 4 ? k : 'AAAA';
-  }
-
-  // Printable ASCII Vigenere Cipher (codes 32..126)
-  function vigenereAscii(text, key, decrypt = false) {
-    let result = '';
-    for (let i = 0; i < text.length; i++) {
-      const code = text.charCodeAt(i);
-      if (code >= 32 && code <= 126) {
-        const shift = key.charCodeAt(i % 4) - 65;
-        const range = 95;
-        const offset = decrypt ? (range - (shift % range)) : shift;
-        result += String.fromCharCode(((code - 32 + offset) % range) + 32);
-      } else {
-        result += text[i];
-      }
-    }
-    return result;
-  }
-
-  function setStatus(state, text) {
-    const dot = document.getElementById('statusDot');
-    const label = document.getElementById('statusText');
-    dot.className = 'dot ' + (state || '');
-    label.innerText = text;
-  }
-
-  function toggleHandshake() {
-    const panel = document.getElementById('handshakePanel');
-    const btn = document.getElementById('toggleDrawerBtn');
-    panel.classList.toggle('hidden');
-    btn.innerText = panel.classList.contains('hidden') ? 'Show Connect' : 'Hide Connect';
-  }
-
-  function escapeHtml(str) {
-    return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-  }
-
-  function appendMessage(type, text, meta = '') {
-    const chat = document.getElementById('chatBox');
-    const div = document.createElement('div');
-    div.className = `msg ${type}`;
-    div.innerHTML = `<div>${escapeHtml(text)}</div>${meta ? `<div class="msg-meta">${escapeHtml(meta)}</div>` : ''}`;
-    chat.appendChild(div);
-    chat.scrollTop = chat.scrollHeight;
-  }
-
-  // Wait for ICE candidate gathering to finish so the code is completely self-contained
-  function waitForIceGathering(peerConnection) {
-    return new Promise((resolve) => {
-      if (peerConnection.iceGatheringState === 'complete') {
-        resolve();
-        return;
-      }
-      const timeout = setTimeout(resolve, 2500);
-      peerConnection.onicegatheringstatechange = () => {
-        if (peerConnection.iceGatheringState === 'complete') {
-          clearTimeout(timeout);
-          resolve();
-        }
-      };
-    });
-  }
-
-  function encodeSignal(desc) {
-    return btoa(JSON.stringify({ t: desc.type, s: desc.sdp }));
-  }
-
-  function decodeSignal(str) {
-    const obj = JSON.parse(atob(str.trim()));
-    return new RTCSessionDescription({ type: obj.t, sdp: obj.s });
-  }
-
-  function setupPeerConnection() {
-    if (pc) pc.close();
-    pc = new RTCPeerConnection(RTC_CONFIG);
-
-    pc.onconnectionstatechange = () => {
-      if (pc.connectionState === 'connected') {
-        setStatus('connected', 'Connected P2P');
-      } else if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed') {
-        setStatus('', 'Disconnected');
-        document.getElementById('msgInput').disabled = true;
-        document.getElementById('sendBtn').disabled = true;
-      }
-    };
-
-    pc.ondatachannel = (event) => {
-      wireDataChannel(event.channel);
-    };
-  }
-
-  function wireDataChannel(channel) {
-    dataChannel = channel;
-    dataChannel.onopen = () => {
-      setStatus('connected', 'Connected P2P');
-      const input = document.getElementById('msgInput');
-      input.disabled = false;
-      input.placeholder = 'Type encrypted message...';
-      document.getElementById('sendBtn').disabled = false;
-      document.getElementById('handshakePanel').classList.add('hidden');
-      document.getElementById('toggleDrawerBtn').innerText = 'Show Connect';
-      appendMessage('system', 'Direct peer-to-peer encrypted tunnel established.');
-    };
-
-    dataChannel.onmessage = (event) => {
-      const cipherText = event.data;
-      const key = getValidKey();
-      const decrypted = vigenereAscii(cipherText, key, true);
-      appendMessage('received', decrypted, `Decrypted [${key}] • Raw: ${cipherText}`);
-    };
-
-    dataChannel.onclose = () => {
-      setStatus('', 'Disconnected');
-      document.getElementById('msgInput').disabled = true;
-      document.getElementById('sendBtn').disabled = true;
-      appendMessage('system', 'Peer disconnected.');
-    };
-  }
-
-  // STEP 1: iPad A creates initial offer code
-  async function createOffer() {
-    try {
-      setStatus('connecting', 'Generating Invite...');
-      setupPeerConnection();
-      const channel = pc.createDataChannel('secure-chat', { ordered: true });
-      wireDataChannel(channel);
-
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      await waitForIceGathering(pc);
-
-      document.getElementById('signalCode').value = encodeSignal(pc.localDescription);
-      setStatus('connecting', 'Waiting for Reply...');
-      appendMessage('system', 'Invite code generated. Tap Copy and send it to iPad B.');
-    } catch (err) {
-      alert('Failed to create invite: ' + err.message);
-      setStatus('', 'Error');
-    }
-  }
-
-  // STEP 2: iPad B pastes offer code and generates reply code
-  async function acceptOfferAndCreateAnswer() {
-    const rawCode = document.getElementById('signalCode').value.trim();
-    if (!rawCode) {
-      alert('Paste the Invite code from iPad A into the box first.');
-      return;
-    }
-    try {
-      setStatus('connecting', 'Generating Reply...');
-      setupPeerConnection();
-      const offerDesc = decodeSignal(rawCode);
-      await pc.setRemoteDescription(offerDesc);
-
-      const answer = await pc.createAnswer();
-      await pc.setLocalDescription(answer);
-      await waitForIceGathering(pc);
-
-      document.getElementById('signalCode').value = encodeSignal(pc.localDescription);
-      setStatus('connecting', 'Send Reply to iPad A...');
-      appendMessage('system', 'Reply code ready. Tap Copy and send it back to iPad A.');
-    } catch (err) {
-      alert('Invalid Invite code. Make sure you copied the entire string.');
-      setStatus('', 'Error');
-    }
-  }
-
-  // STEP 3: iPad A pastes reply code to complete handshake
-  async function finalizeConnection() {
-    const rawCode = document.getElementById('signalCode').value.trim();
-    if (!rawCode || !pc) {
-      alert('Create an Invite first, then paste the Reply code from iPad B.');
-      return;
-    }
-    try {
-      setStatus('connecting', 'Linking...');
-      const answerDesc = decodeSignal(rawCode);
-      await pc.setRemoteDescription(answerDesc);
-    } catch (err) {
-      alert('Invalid Reply code. Make sure you copied the entire string from iPad B.');
-      setStatus('', 'Error');
-    }
-  }
-
-  function sendMessage() {
-    const input = document.getElementById('msgInput');
-    const raw = input.value.replace(/[^\x20-\x7E]/g, '').trim();
-    if (!raw || !dataChannel || dataChannel.readyState !== 'open') return;
-
-    const key = getValidKey();
-    const encrypted = vigenereAscii(raw, key, false);
-    dataChannel.send(encrypted);
-
-    appendMessage('sent', raw, `Encrypted [${key}]: ${encrypted}`);
-    input.value = '';
-  }
-
-  async function copyCode() {
-    const box = document.getElementById('signalCode');
-    if (!box.value) return;
-    box.select();
-    try {
-      await navigator.clipboard.writeText(box.value);
-    } catch {
-      document.execCommand('copy');
-    }
-  }
-
-  async function pasteCode() {
-    try {
-      const text = await navigator.clipboard.readText();
-      document.getElementById('signalCode').value = text;
-    } catch {
-      document.getElementById('signalCode').focus();
-    }
-  }
-
-  window.addEventListener('load', () => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.has('key')) {
-      document.getElementById('cipherKey').value = params.get('key');
-      validateKey();
-    }
-  });
-</script>
-</body>
-</html>
+      status.style.

@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>18.25kHz Ultrasonic Morse Chat</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --border: #30363d;
+      --accent: #58a6ff;
+      --accent-glow: rgba(88, 166, 255, 0.25);
+      --green: #3fb950;
+      --red: #f85149;
+      --text: #e6edf3;
+      --muted: #8b949e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 12px;
+      display: flex;
+      justify-content: center;
+    }
+    .app {
+      width: 100%;
+      max-width: 680px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 94vh;
+      max-height: 840px;
+    }
+    .header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #090c10;
+    }
+    .header h2 {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: 0.5px;
+      color: var(--accent);
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: #12161d;
+      font-size: 12px;
+    }
+    @media (max-width: 540px) {
+      .controls { grid-template-columns: 1fr; }
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .control-group label {
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    input[type="text"].key-input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--green);
+      font-weight: bold;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 15px;
+      width: 100%;
+    }
+    input[type="range"] {
+      accent-color: var(--accent);
+      cursor: pointer;
+      width: 100%;
+    }
+    .meter-bar {
+      padding: 8px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .meter-track {
+      position: relative;
+      flex: 1;
+      height: 8px;
+      background: var(--bg);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--green);
+      transition: width 0.04s linear;
+    }
+    .meter-thresh {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--red);
+      left: 50%;
+    }
+    .chat-box {
+      flex: 1;
+      padding: 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg {
+      max-width: 82%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      line-height: 1.4;
+      word-wrap: break-word;
+    }
+    .msg.sent {
+      align-self: flex-end;
+      background: #1f6feb;
+      color: #fff;
+      border-bottom-right-radius: 2px;
+    }
+    .msg.received {
+      align-self: flex-start;
+      background: #21262d;
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 2px;
+    }
+    .msg.live {
+      align-self: flex-start;
+      background: transparent;
+      border: 1px dashed var(--accent);
+      color: var(--accent);
+    }
+    .msg-meta {
+      font-size: 11px;
+      opacity: 0.75;
+      margin-top: 4px;
+      font-family: monospace;
+    }
+    .input-area {
+      padding: 14px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+      background: #090c10;
+    }
+    .input-area input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 15px;
+      outline: none;
+    }
+    .input-area input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+    button {
+      background: var(--accent);
+      color: #090c10;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    button:hover { opacity: 0.9; }
+    button.mic-off { background: #21262d; color: var(--text); border: 1px solid var(--border); }
+    button.mic-on { background: var(--red); color: #fff; }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <h2>⚡ 18.25kHz MORSE CHAT</h2>
+    <button id="listenBtn" class="mic-off" onclick="toggleListening()">Mic Off (Tap to Listen)</button>
+  </div>
+
+  <div class="controls">
+    <div class="control-group">
+      <label><span>4-Letter Key</span> <span id="keyStatus" style="color:var(--green)">Valid</span></label>
+      <input type="text" id="cipherKey" class="key-input" maxlength="4" value="NOVA" oninput="validateKey()" />
+    </div>
+    <div class="control-group">
+      <label><span>Speed</span> <span id="wpmDisplay">15 WPM</span></label>
+      <input type="range" id="wpmSlider" min="5" max="35" value="15" oninput="updateWpm()" />
+    </div>
+    <div class="control-group">
+      <label><span>Mic Cutoff</span> <span id="threshDisplay">125</span></label>
+      <input type="range" id="threshSlider" min="40" max="230" value="125" oninput="updateThresh()" />
+    </div>
+  </div>
+
+  <div class="meter-bar">
+    <span>18.25kHz:</span>
+    <div class="meter-track">
+      <div id="signalMeter" class="meter-fill"></div>
+      <div id="threshMarker" class="meter-thresh" style="left: 49%;"></div>
+    </div>
+    <span id="statusText">Idle</span>
+  </div>
+
+  <div class="chat-box" id="chatBox">
+    <div class="msg received">
+      Ready at <strong>18,250 Hz</strong>. Tap <strong>Mic Off (Tap to Listen)</strong> and allow microphone access. Match your <strong>4-Letter Key</strong> and <strong>WPM</strong> on both devices.
+    </div>
+  </div>
+
+  <div class="input-area">
+    <input type="text" id="msgInput" placeholder="Type message (A-Z, 0-9)..." onkeydown="if(event.key==='Enter') sendMessage()" />
+    <button onclick="sendMessage()">Send</button>
+  </div>
+</div>
+
+<script>
+  const TARGET_FREQ = 18250; // 18.25 kHz near-inaudible carrier
+  const MORSE_MAP = {
+    'A':'.-', 'B':'-...', 'C':'-.-.', 'D':'-..', 'E':'.', 'F':'..-.',
+    'G':'--.', 'H':'....', 'I':'..', 'J':'.---', 'K':'-.-', 'L':'.-..',
+    'M':'--', 'N':'-.', 'O':'---', 'P':'.--.', 'Q':'--.-', 'R':'.-.',
+    'S':'...', 'T':'-', 'U':'..-', 'V':'...-', 'W':'.--', 'X':'-..-',
+    'Y':'-.--', 'Z':'--..', '0':'-----', '1':'.----', '2':'..---',
+    '3':'...--', '4':'....-', '5':'.....', '6':'-....', '7':'--...',
+    '8':'---..', '9':'----.'
+  };
+  const REVERSE_MORSE = Object.fromEntries(Object.entries(MORSE_MAP).map(([k, v]) => [v, k]));
+
+  let audioCtx;
+  let isListening = false;
+  let micStream;
+  let analyser;
+  let wpm = 15;
+  let threshold = 125;
+
+  function getDotDuration() {
+    return 1.2 / wpm;
+  }
+
+  function updateWpm() {
+    wpm = parseInt(document.getElementById('wpmSlider').value, 10);
+    document.getElementById('wpmDisplay').innerText = `${wpm} WPM`;
+  }
+
+  function updateThresh() {
+    threshold = parseInt(document.getElementById('threshSlider').value, 10);
+    document.getElementById('threshDisplay').innerText = threshold;
+    document.getElementById('threshMarker').style.left = `${(threshold / 255) * 100}%`;
+  }
+
+  function validateKey() {
+    const input = document.getElementById('cipherKey');
+    input.value = input.value.toUpperCase().replace(/[^A-Z]/g, '');
+    const status = document.getElementById('keyStatus');
+    if (input.value.length === 4) {
+      status.innerText = 'Valid';
+      status.style.color = 'var(--green)';
+    } else {
+      status.innerText = 'Need 4 letters';
+      status.style.color = 'var(--red)';
+    }
+  }
+
+  function getValidKey() {
+    const k = document.getElementById('cipherKey').value.toUpperCase().replace(/[^A-Z]/g, '');
+    return k.length === 4 ? k : 'AAAA';
+  }
+
+  function vigenere(text, key, decrypt = false) {
+    let result = '';
+    let keyIdx = 0;
+    for (let i = 0; i < text.length; i++) {
+      const code = text.charCodeAt(i);
+      if (code >= 65 && code <= 90) {
+        const shift = key.charCodeAt(keyIdx % 4) - 65;
+        const offset = decrypt ? (26 - shift) : shift;
+        result += String.fromCharCode(((code - 65 + offset) % 26) + 65);
+        keyIdx++;
+      } else {
+        result += text[i];
+      }
+    }
+    return result;
+  }
+
+  function appendMessage(type, text, meta = '') {
+    const chat = document.getElementById('chatBox');
+    const div = document.createElement('div');
+    div.className = `msg ${type}`;
+    div.innerHTML = `<div>${text}</div>${meta ? `<div class="msg-meta">${meta}</div>` : ''}`;
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+    return div;
+  }
+
+  // --- SENDER ---
+  async function sendMessage() {
+    const input = document.getElementById('msgInput');
+    const raw = input.value.toUpperCase().replace(/[^A-Z0-9 ]/g, '').trim();
+    if (!raw) return;
+
+    const key = getValidKey();
+    const encrypted = vigenere(raw, key, false);
+    input.value = '';
+
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+    const dot = getDotDuration();
+    let t = audioCtx.currentTime + 0.1;
+    let morsePreview = [];
+
+    for (let i = 0; i < encrypted.length; i++) {
+      const ch = encrypted[i];
+      if (ch === ' ') {
+        t += dot * 7;
+        morsePreview.push('/');
+      } else if (MORSE_MAP[ch]) {
+        const code = MORSE_MAP[ch];
+        morsePreview.push(code);
+        for (let s = 0; s < code.length; s++) {
+          const dur = code[s] === '.' ? dot : dot * 3;
+          scheduleTone(t, dur);
+          t += dur;
+          if (s < code.length - 1) t += dot;
+        }
+        if (i < encrypted.length - 1 && encrypted[i + 1] !== ' ') {
+          t += dot * 3;
+        }
+      }
+    }
+
+    appendMessage('sent', raw, `Encrypted [${key}]: ${encrypted} | ${morsePreview.join(' ')}`);
+    document.getElementById('statusText').innerText = 'Transmitting...';
+
+    const totalMs = (t - audioCtx.currentTime) * 1000;
+    setTimeout(() => {
+      document.getElementById('statusText').innerText = isListening ? 'Listening...' : 'Idle';
+    }, totalMs);
+  }
+
+  function scheduleTone(start, duration) {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(TARGET_FREQ, start);
+
+    gain.gain.setValueAtTime(0.001, start);
+    gain.gain.exponentialRampToValueAtTime(1.0, start + 0.004);
+    gain.gain.setValueAtTime(1.0, start + duration - 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(start);
+    osc.stop(start + duration);
+  }
+
+  // --- RECEIVER ---
+  async function toggleListening() {
+    const btn = document.getElementById('listenBtn');
+    const status = document.getElementById('statusText');
+
+    if (isListening) {
+      isListening = false;
+      if (micStream) micStream.getTracks().forEach(t => t.stop());
+      btn.className = 'mic-off';
+      btn.innerText = 'Mic Off (Tap to Listen)';
+      status.innerText = 'Idle';
+      document.getElementById('signalMeter').style.width = '0%';
+      return;
+    }
+
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+      });
+
+      const source = audioCtx.createMediaStreamSource(micStream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 2048;
+      source.connect(analyser);
+
+      isListening = true;
+      btn.className = 'mic-on';
+      btn.innerText = 'Listening (Tap to Stop)';
+      status.innerText = 'Listening...';
+      listenLoop();
+    } catch (err) {
+      alert(`Microphone Locked (${err.name})\n\nTap the page settings icon in Safari's address bar and allow Microphone access.`);
+      appendMessage('received', `⚠️ Mic Error (${err.name}): ${err.message}`);
+    }
+  }
+
+  function listenLoop() {
+    const bufferLength = analyser.frequencyBinCount;
+    const dataArray = new Uint8Array(bufferLength);
+    const nyquist = audioCtx.sampleRate / 2;
+    const targetBin = Math.round((TARGET_FREQ / nyquist) * bufferLength);
+
+    let toneActive = false;
+    let toneStart = 0;
+    let silenceStart = performance.now();
+    let currentSymbols = '';
+    let encryptedBuffer = '';
+    let liveBubble = null;
+
+    function tick() {
+      if (!isListening) return;
+
+      analyser.getByteFrequencyData(dataArray);
+      const peak = Math.max(
+        dataArray[targetBin - 1] || 0,
+        dataArray[targetBin] || 0,
+        dataArray[targetBin + 1] || 0
+      );
+
+      document.getElementById('signalMeter').style.width = `${Math.min(100, (peak / 255) * 100)}%`;
+
+      const now = performance.now();
+      const dotMs = getDotDuration() * 1000;
+
+      if (peak > threshold) {
+        if (!toneActive) {
+          toneActive = true;
+          toneStart = now;
+        }
+        silenceStart = now;
+      } else {
+        if (toneActive) {
+          toneActive = false;
+          const toneDur = now - toneStart;
+          if (toneDur > dotMs * 0.35) {
+            currentSymbols += (toneDur >= dotMs * 2.0) ? '-' : '.';
+            updateLiveBubble();
+          }
+          silenceStart = now;
+        }
+
+        const silenceDur = now - silenceStart;
+
+        if (currentSymbols.length > 0 && silenceDur >= dotMs * 2.5) {
+          const decodedChar = REVERSE_MORSE[currentSymbols] || '?';
+          encryptedBuffer += decodedChar;
+          currentSymbols = '';
+          updateLiveBubble();
+        }
+
+        if (encryptedBuffer.length > 0 && !encryptedBuffer.endsWith(' ') && silenceDur >= dotMs * 6.0) {
+          encryptedBuffer += ' ';
+          updateLiveBubble();
+        }
+
+        if (encryptedBuffer.trim().length > 0 && silenceDur >= dotMs * 14.0) {
+          const key = getValidKey();
+          const finalCipher = encryptedBuffer.trim();
+          const decrypted = vigenere(finalCipher, key, true);
+
+          if (liveBubble) liveBubble.remove();
+          liveBubble = null;
+          appendMessage('received', decrypted, `Decrypted with [${key}] from: ${finalCipher}`);
+          encryptedBuffer = '';
+        }
+      }
+
+      requestAnimationFrame(tick);
+    }
+
+    function updateLiveBubble() {
+      const key = getValidKey();
+      const preview = vigenere(encryptedBuffer, key, true);
+      const display = `Receiving: ${preview} <span style="opacity:0.6">${currentSymbols}</span>`;
+      if (!liveBubble) {
+        liveBubble = appendMessage('live', display);
+      } else {
+        liveBubble.firstChild.innerHTML = display;
+      }
+    }
+
+    tick();
+  }
+
+  // Load optional ?key=XXXX&wpm=15 URL parameters on startup
+  window.addEventListener('load', () => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('key')) {
+      document.getElementById('cipherKey').value = params.get('key');
+      validateKey();
+    }
+    if (params.has('wpm')) {
+      document.getElementById('wpmSlider').value = params.get('wpm');
+      updateWpm();
+    }
+  });
+</script>
+</body>
+</html>

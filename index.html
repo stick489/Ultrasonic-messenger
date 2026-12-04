@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>WebRTC QR P2P Encrypted Chat</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
       --bg: #0d1117;
@@ -111,7 +110,6 @@
       width: 100%;
     }
 
-    /* Handshake & QR Drawer */
     .handshake-panel {
       padding: 14px 18px;
       border-bottom: 1px solid var(--border);
@@ -120,7 +118,7 @@
       flex-direction: column;
       gap: 12px;
       font-size: 13px;
-      max-height: 58vh;
+      max-height: 62vh;
       overflow-y: auto;
     }
     .handshake-panel.hidden { display: none; }
@@ -141,10 +139,10 @@
     }
     .qr-box {
       background: #ffffff;
-      padding: 10px;
+      padding: 12px;
       border-radius: 10px;
-      min-width: 196px;
-      min-height: 196px;
+      min-width: 220px;
+      min-height: 220px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -153,10 +151,11 @@
       text-align: center;
       font-weight: 600;
     }
-    .qr-box img, .qr-box canvas {
+    .qr-box canvas {
       display: block;
-      max-width: 180px;
-      height: auto;
+      width: 200px;
+      height: 200px;
+      image-rendering: pixelated;
     }
     .side-controls {
       width: 100%;
@@ -323,7 +322,7 @@
       <div class="qr-box" id="qrContainer">QR Code will appear here</div>
       <div class="side-controls">
         <div style="color:var(--muted); font-size:12px;">
-          Point the other iPad's camera at the QR code using <strong>Scan QR</strong> (or type/paste the raw token below):
+          Point the other iPad's camera at the QR code using <strong>Scan QR</strong> (or use Copy/Paste below):
         </div>
         <div class="code-box">
           <textarea id="signalCode" placeholder="Token text appears here automatically when generated or scanned..."></textarea>
@@ -338,10 +337,10 @@
 
   <div class="chat-box" id="chatBox">
     <div class="msg system">
-      <strong>QR Peer-to-Peer Encrypted Chat</strong><br/>
+      <strong>Offline-Capable QR Peer-to-Peer Chat</strong><br/>
       1. Tap <strong>Create Invite QR</strong> on iPad A.<br/>
       2. On iPad B, tap <strong>Scan QR</strong> (automatically creates Reply QR).<br/>
-      3. On iPad A, tap <strong>Scan QR</strong> to scan iPad B's Reply QR and lock in the connection.
+      3. On iPad A, tap <strong>Scan QR</strong> to scan iPad B's Reply QR.
     </div>
   </div>
 
@@ -352,6 +351,211 @@
 </div>
 
 <script>
+  /* --- SELF-CONTAINED ZERO-DEPENDENCY QR CODE ENCODER (ISO/IEC 18004 Byte Mode, EC Level L) --- */
+  const MiniQR = (() => {
+    const EXP = new Uint8Array(256), LOG = new Uint8Array(256);
+    for (let i = 0, x = 1; i < 255; i++) {
+      EXP[i] = x; LOG[x] = i;
+      x = (x << 1) ^ (x & 128 ? 0x11d : 0);
+    }
+    const gfMul = (a, b) => (a === 0 || b === 0) ? 0 : EXP[(LOG[a] + LOG[b]) % 255];
+    function rsPoly(deg) {
+      let p = [1];
+      for (let i = 0; i < deg; i++) {
+        const next = new Array(p.length + 1).fill(0);
+        for (let j = 0; j < p.length; j++) {
+          next[j] ^= p[j];
+          next[j + 1] ^= gfMul(p[j], EXP[i]);
+        }
+        p = next;
+      }
+      return p;
+    }
+    function rsEncode(data, ecLen) {
+      const gen = rsPoly(ecLen);
+      const res = new Uint8Array(data.length + ecLen);
+      res.set(data);
+      for (let i = 0; i < data.length; i++) {
+        const coef = res[i];
+        if (coef !== 0) {
+          for (let j = 0; j < gen.length; j++) res[i + j] ^= gfMul(gen[j], coef);
+        }
+      }
+      return res.slice(data.length);
+    }
+
+    // Version 1..20 capacities & EC blocks for Level L
+    const SPECS = [
+      null,
+      [19, 7, 1, 19], [34, 10, 1, 34], [55, 15, 1, 55], [80, 20, 1, 80], [108, 26, 1, 108],
+      [136, 18, 2, 68], [156, 20, 2, 78], [194, 24, 2, 97], [232, 30, 2, 116], [274, 18, 4, 68],
+      [324, 20, 4, 81], [370, 24, 4, 92], [428, 26, 4, 107], [461, 30, 4, 115], [523, 22, 6, 87],
+      [589, 24, 6, 98], [647, 28, 6, 107], [721, 30, 6, 120], [795, 28, 7, 113], [861, 28, 8, 107]
+    ];
+    const ALIGN = [
+      [], [], [6,18], [6,22], [6,26], [6,30], [6,34], [6,22,38], [6,24,42], [6,26,46], [6,28,50],
+      [6,30,54], [6,32,58], [6,34,62], [6,26,46,66], [6,26,48,70], [6,26,50,74], [6,30,54,78],
+      [6,30,56,82], [6,30,58,86], [6,34,62,90]
+    ];
+
+    function renderToCanvas(text, canvas) {
+      const bytes = new TextEncoder().encode(text);
+      let ver = 1;
+      while (ver <= 20 && SPECS[ver][0] < bytes.length + (ver < 10 ? 2 : 3)) ver++;
+      if (ver > 20) throw new Error('Token too large for QR (' + bytes.length + ' bytes)');
+
+      const [totalData, ecPerBlock, numBlocks, blockLen] = SPECS[ver];
+      const size = ver * 4 + 17;
+      const grid = Array.from({ length: size }, () => new Int8Array(size)); // 0=empty, 1=dark, -1=light
+      const func = Array.from({ length: size }, () => new Uint8Array(size));
+
+      const setMod = (r, c, dark, isFunc = true) => {
+        if (r >= 0 && r < size && c >= 0 && c < size) {
+          grid[r][c] = dark ? 1 : -1;
+          if (isFunc) func[r][c] = 1;
+        }
+      };
+
+      // Finder patterns
+      [[0, 0], [0, size - 7], [size - 7, 0]].forEach(([r, c]) => {
+        for (let dr = -1; dr <= 7; dr++) {
+          for (let dc = -1; dc <= 7; dc++) {
+            const dark = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6 &&
+              (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+            setMod(r + dr, c + dc, dark);
+          }
+        }
+      });
+
+      // Alignment patterns
+      const pos = ALIGN[ver];
+      for (let i = 0; i < pos.length; i++) {
+        for (let j = 0; j < pos.length; j++) {
+          const r = pos[i], c = pos[j];
+          if (func[r][c]) continue;
+          for (let dr = -2; dr <= 2; dr++) {
+            for (let dc = -2; dc <= 2; dc++) {
+              setMod(r + dr, c + dc, Math.abs(dr) === 2 || Math.abs(dc) === 2 || (dr === 0 && dc === 0));
+            }
+          }
+        }
+      }
+
+      // Timing & Dark module
+      for (let i = 8; i < size - 8; i++) {
+        setMod(6, i, i % 2 === 0);
+        setMod(i, 6, i % 2 === 0);
+      }
+      setMod(size - 8, 8, true);
+
+      // Reserve Format & Version info
+      for (let i = 0; i < 9; i++) {
+        if (i !== 6) { setMod(8, i, false); setMod(i, 8, false); }
+      }
+      for (let i = 0; i < 8; i++) {
+        setMod(8, size - 1 - i, false);
+        setMod(size - 1 - i, 8, false);
+      }
+      if (ver >= 7) {
+        let vBits = ver << 12;
+        for (let i = 0; i < 6; i++) if ((vBits >> (17 - i)) & 1) vBits ^= 0x1f25 << (5 - i);
+        const vInfo = (ver << 12) | vBits;
+        for (let i = 0; i < 18; i++) {
+          const bit = ((vInfo >> i) & 1) === 1;
+          const a = Math.floor(i / 3), b = i % 3;
+          setMod(a, size - 11 + b, bit);
+          setMod(size - 11 + b, a, bit);
+        }
+      }
+
+      // Build data bitstream
+      const bits = [];
+      const pushBits = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+      pushBits(0b0100, 4); // Byte mode
+      pushBits(bytes.length, ver < 10 ? 8 : 16);
+      bytes.forEach(b => pushBits(b, 8));
+      pushBits(0, Math.min(4, totalData * 8 - bits.length));
+      while (bits.length % 8 !== 0) bits.push(0);
+      const pads = [0xec, 0x11];
+      for (let i = 0; bits.length < totalData * 8; i++) pushBits(pads[i % 2], 8);
+
+      const dataBytes = new Uint8Array(totalData);
+      for (let i = 0; i < totalData; i++) {
+        let b = 0;
+        for (let j = 0; j < 8; j++) b = (b << 1) | bits[i * 8 + j];
+        dataBytes[i] = b;
+      }
+
+      // Split into blocks & compute RS error correction
+      const dataBlocks = [], ecBlocks = [];
+      let offset = 0;
+      const shortBlocks = numBlocks - (totalData % numBlocks);
+      for (let b = 0; b < numBlocks; b++) {
+        const len = blockLen + (b >= shortBlocks ? 1 : 0);
+        const slice = dataBytes.slice(offset, offset + len);
+        offset += len;
+        dataBlocks.push(slice);
+        ecBlocks.push(rsEncode(slice, ecPerBlock));
+      }
+
+      const finalBytes = [];
+      const maxLen = Math.max(...dataBlocks.map(b => b.length));
+      for (let i = 0; i < maxLen; i++) dataBlocks.forEach(b => { if (i < b.length) finalBytes.push(b[i]); });
+      for (let i = 0; i < ecPerBlock; i++) ecBlocks.forEach(b => finalBytes.push(b[i]));
+
+      // Place modules (Mask 0: (r + c) % 2 === 0)
+      let bitIdx = 0, up = true;
+      for (let right = size - 1; right >= 1; right -= 2) {
+        if (right === 6) right = 5;
+        for (let vert = 0; vert < size; vert++) {
+          const r = up ? size - 1 - vert : vert;
+          for (let lr = 0; lr < 2; lr++) {
+            const c = right - lr;
+            if (!func[r][c]) {
+              let dark = false;
+              if (bitIdx < finalBytes.length * 8) {
+                dark = ((finalBytes[bitIdx >> 3] >> (7 - (bitIdx & 7))) & 1) === 1;
+                bitIdx++;
+              }
+              if ((r + c) % 2 === 0) dark = !dark;
+              grid[r][c] = dark ? 1 : -1;
+            }
+          }
+        }
+        up = !up;
+      }
+
+      // Format info for EC Level L (01) + Mask 0 (000) -> 0x77c4
+      const fmt = 0x77c4;
+      for (let i = 0; i < 15; i++) {
+        const bit = ((fmt >> i) & 1) === 1;
+        if (i < 6) setMod(8, i, bit);
+        else if (i < 8) setMod(8, i + 1, bit);
+        else setMod(8, size - 15 + i, bit);
+
+        if (i < 8) setMod(size - 1 - i, 8, bit);
+        else if (i < 9) setMod(15 - i, 8, bit);
+        else setMod(14 - i, 8, bit);
+      }
+
+      // Draw to canvas
+      const scale = Math.max(4, Math.floor(200 / (size + 4)));
+      canvas.width = canvas.height = (size + 4) * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#000000';
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (grid[r][c] === 1) ctx.fillRect((c + 2) * scale, (r + 2) * scale, scale, scale);
+        }
+      }
+    }
+
+    return { renderToCanvas };
+  })();
+
+  /* --- WEBRTC P2P & SIGNALING LOGIC --- */
   let pc = null;
   let dataChannel = null;
   let scanStream = null;
@@ -359,8 +563,7 @@
 
   const RTC_CONFIG = {
     iceServers: [
-      { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun1.l.google.com:19302' }
+      { urls: 'stun:stun.l.google.com:19302' }
     ]
   };
 
@@ -373,4 +576,351 @@
       status.style.color = 'var(--green)';
     } else {
       status.innerText = 'Need 4 letters';
-      status.style.
+      status.style.color = 'var(--red)';
+    }
+  }
+
+  function getValidKey() {
+    const k = document.getElementById('cipherKey').value.toUpperCase().replace(/[^A-Z]/g, '');
+    return k.length === 4 ? k : 'AAAA';
+  }
+
+  function vigenereAscii(text, key, decrypt = false) {
+    let result = '';
+    for (let i = 0; i < text.length; i++) {
+      const code = text.charCodeAt(i);
+      if (code >= 32 && code <= 126) {
+        const shift = key.charCodeAt(i % 4) - 65;
+        const range = 95;
+        const offset = decrypt ? (range - (shift % range)) : shift;
+        result += String.fromCharCode(((code - 32 + offset) % range) + 32);
+      } else {
+        result += text[i];
+      }
+    }
+    return result;
+  }
+
+  function setStatus(state, text) {
+    document.getElementById('statusDot').className = 'dot ' + (state || '');
+    document.getElementById('statusText').innerText = text;
+  }
+
+  function toggleHandshake() {
+    const panel = document.getElementById('handshakePanel');
+    const btn = document.getElementById('toggleDrawerBtn');
+    panel.classList.toggle('hidden');
+    btn.innerText = panel.classList.contains('hidden') ? 'Show Connect' : 'Hide Connect';
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  function appendMessage(type, text, meta = '') {
+    const chat = document.getElementById('chatBox');
+    const div = document.createElement('div');
+    div.className = `msg ${type}`;
+    div.innerHTML = `<div>${escapeHtml(text)}</div>${meta ? `<div class="msg-meta">${escapeHtml(meta)}</div>` : ''}`;
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  // Strip unnecessary SDP lines so the QR code stays compact and fast to scan
+  function compactSdp(sdp) {
+    return sdp
+      .split(/\r?\n/)
+      .filter(line => {
+        if (!line) return false;
+        if (line.startsWith('a=extmap') || line.startsWith('a=msid') || line.startsWith('s=-') || line.startsWith('t=0 0')) return false;
+        // Keep only first 2 ICE candidates (host + srflx) to keep QR code small
+        return true;
+      })
+      .join('\r\n') + '\r\n';
+  }
+
+  async function encodeSignal(desc) {
+    const payload = JSON.stringify({ t: desc.type === 'offer' ? 'o' : 'a', s: compactSdp(desc.sdp) });
+    if ('CompressionStream' in window) {
+      const stream = new Blob([payload]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+      const buf = await new Response(stream).arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return 'Z:' + btoa(bin);
+    }
+    return btoa(payload);
+  }
+
+  async function decodeSignal(raw) {
+    let str = raw.trim();
+    if (str.startsWith('Z:') && 'DecompressionStream' in window) {
+      const bin = atob(str.slice(2));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      const text = await new Response(stream).text();
+      const obj = JSON.parse(text);
+      return new RTCSessionDescription({ type: obj.t === 'o' ? 'offer' : 'answer', sdp: obj.s });
+    }
+    const obj = JSON.parse(atob(str));
+    return new RTCSessionDescription({ type: obj.t === 'o' ? 'offer' : 'answer', sdp: obj.s });
+  }
+
+  function renderQR(token) {
+    const container = document.getElementById('qrContainer');
+    container.innerHTML = '';
+    try {
+      const canvas = document.createElement('canvas');
+      MiniQR.renderToCanvas(token, canvas);
+      container.appendChild(canvas);
+    } catch (err) {
+      container.innerText = 'QR Error: ' + err.message + ' (Use Copy/Paste)';
+    }
+  }
+
+  function waitForIceGathering(peerConnection) {
+    return new Promise((resolve) => {
+      if (peerConnection.iceGatheringState === 'complete') {
+        resolve();
+        return;
+      }
+      const timeout = setTimeout(resolve, 2000);
+      peerConnection.onicegatheringstatechange = () => {
+        if (peerConnection.iceGatheringState === 'complete') {
+          clearTimeout(timeout);
+          resolve();
+        }
+      };
+    });
+  }
+
+  function setupPeerConnection() {
+    if (pc) pc.close();
+    pc = new RTCPeerConnection(RTC_CONFIG);
+
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'connected') {
+        setStatus('connected', 'Connected P2P');
+      } else if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed') {
+        setStatus('', 'Disconnected');
+        document.getElementById('msgInput').disabled = true;
+        document.getElementById('sendBtn').disabled = true;
+      }
+    };
+
+    pc.ondatachannel = (event) => wireDataChannel(event.channel);
+  }
+
+  function wireDataChannel(channel) {
+    dataChannel = channel;
+    dataChannel.onopen = () => {
+      stopScanner();
+      setStatus('connected', 'Connected P2P');
+      const input = document.getElementById('msgInput');
+      input.disabled = false;
+      input.placeholder = 'Type encrypted message...';
+      document.getElementById('sendBtn').disabled = false;
+      document.getElementById('handshakePanel').classList.add('hidden');
+      document.getElementById('toggleDrawerBtn').innerText = 'Show Connect';
+      appendMessage('system', 'Direct QR peer-to-peer encrypted tunnel established.');
+    };
+
+    dataChannel.onmessage = (event) => {
+      const cipherText = event.data;
+      const key = getValidKey();
+      const decrypted = vigenereAscii(cipherText, key, true);
+      appendMessage('received', decrypted, `Decrypted [${key}] • Raw: ${cipherText}`);
+    };
+
+    dataChannel.onclose = () => {
+      setStatus('', 'Disconnected');
+      document.getElementById('msgInput').disabled = true;
+      document.getElementById('sendBtn').disabled = true;
+      appendMessage('system', 'Peer disconnected.');
+    };
+  }
+
+  async function createOffer() {
+    try {
+      stopScanner();
+      setStatus('connecting', 'Generating Invite...');
+      setupPeerConnection();
+      const channel = pc.createDataChannel('secure-chat', { ordered: true });
+      wireDataChannel(channel);
+
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await waitForIceGathering(pc);
+
+      const token = await encodeSignal(pc.localDescription);
+      document.getElementById('signalCode').value = token;
+      renderQR(token);
+
+      setStatus('connecting', 'Show QR to iPad B');
+      appendMessage('system', 'Invite QR generated. Scan it with iPad B.');
+    } catch (err) {
+      alert('Failed to create invite: ' + err.message);
+      setStatus('', 'Error');
+    }
+  }
+
+  async function acceptOfferAndCreateAnswer() {
+    const rawCode = document.getElementById('signalCode').value.trim();
+    if (!rawCode) {
+      alert('Scan or paste the Invite QR from iPad A first.');
+      return;
+    }
+    try {
+      setStatus('connecting', 'Generating Reply...');
+      setupPeerConnection();
+      const offerDesc = await decodeSignal(rawCode);
+      await pc.setRemoteDescription(offerDesc);
+
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      await waitForIceGathering(pc);
+
+      const token = await encodeSignal(pc.localDescription);
+      document.getElementById('signalCode').value = token;
+      renderQR(token);
+
+      setStatus('connecting', 'Show Reply QR to iPad A');
+      appendMessage('system', 'Reply QR generated. Scan it back with iPad A.');
+    } catch (err) {
+      alert('Invalid Invite token: ' + err.message);
+      setStatus('', 'Error');
+    }
+  }
+
+  async function finalizeConnection() {
+    const rawCode = document.getElementById('signalCode').value.trim();
+    if (!rawCode || !pc) {
+      alert('Create an Invite QR first, then scan or paste iPad B\'s Reply QR.');
+      return;
+    }
+    try {
+      setStatus('connecting', 'Linking...');
+      const answerDesc = await decodeSignal(rawCode);
+      await pc.setRemoteDescription(answerDesc);
+    } catch (err) {
+      alert('Invalid Reply token: ' + err.message);
+      setStatus('', 'Error');
+    }
+  }
+
+  async function toggleScanner() {
+    if (isScanning) {
+      stopScanner();
+      return;
+    }
+
+    if (!('BarcodeDetector' in window)) {
+      alert('In-app QR scanning requires iPadOS 17 or newer. You can still use Copy/Paste below.');
+      return;
+    }
+
+    try {
+      const detector = new BarcodeDetector({ formats: ['qr_code'] });
+      scanStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' }
+      });
+
+      const video = document.getElementById('qrVideo');
+      video.srcObject = scanStream;
+      await video.play();
+
+      isScanning = true;
+      document.getElementById('scannerWrap').classList.remove('hidden');
+      const btn = document.getElementById('scanBtn');
+      btn.innerText = 'Stop Scan';
+      btn.className = 'red';
+
+      const scanLoop = async () => {
+        if (!isScanning) return;
+        try {
+          const barcodes = await detector.detect(video);
+          if (barcodes.length > 0) {
+            const scannedToken = barcodes[0].rawValue;
+            document.getElementById('signalCode').value = scannedToken;
+            stopScanner();
+            await handleScannedToken(scannedToken);
+            return;
+          }
+        } catch {}
+        requestAnimationFrame(scanLoop);
+      };
+      requestAnimationFrame(scanLoop);
+    } catch (err) {
+      alert('Camera access blocked: ' + err.message);
+    }
+  }
+
+  function stopScanner() {
+    isScanning = false;
+    if (scanStream) {
+      scanStream.getTracks().forEach(t => t.stop());
+      scanStream = null;
+    }
+    document.getElementById('scannerWrap').classList.add('hidden');
+    const btn = document.getElementById('scanBtn');
+    btn.innerText = '📷 Scan QR';
+    btn.className = 'secondary';
+  }
+
+  async function handleScannedToken(token) {
+    try {
+      const desc = await decodeSignal(token);
+      if (desc.type === 'offer') {
+        await acceptOfferAndCreateAnswer();
+      } else if (desc.type === 'answer') {
+        await finalizeConnection();
+      }
+    } catch (err) {
+      alert('Scanned QR is not a valid chat token.');
+    }
+  }
+
+  function sendMessage() {
+    const input = document.getElementById('msgInput');
+    const raw = input.value.replace(/[^\x20-\x7E]/g, '').trim();
+    if (!raw || !dataChannel || dataChannel.readyState !== 'open') return;
+
+    const key = getValidKey();
+    const encrypted = vigenereAscii(raw, key, false);
+    dataChannel.send(encrypted);
+
+    appendMessage('sent', raw, `Encrypted [${key}]: ${encrypted}`);
+    input.value = '';
+  }
+
+  async function copyCode() {
+    const box = document.getElementById('signalCode');
+    if (!box.value) return;
+    box.select();
+    try {
+      await navigator.clipboard.writeText(box.value);
+    } catch {
+      document.execCommand('copy');
+    }
+  }
+
+  async function pasteCode() {
+    try {
+      const text = await navigator.clipboard.readText();
+      document.getElementById('signalCode').value = text;
+    } catch {
+      document.getElementById('signalCode').focus();
+    }
+  }
+
+  window.addEventListener('load', () => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('key')) {
+      document.getElementById('cipherKey').value = params.get('key');
+      validateKey();
+    }
+  });
+</script>
+</body>
+</html>

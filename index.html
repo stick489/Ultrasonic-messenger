@@ -52,6 +52,11 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      transition: box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+    .app-shell.pulse-alert {
+      border-color: var(--cyan);
+      box-shadow: 0 0 36px rgba(56, 189, 248, 0.55), 0 0 0 2px var(--cyan);
     }
 
     /* Top Navigation Bar */
@@ -125,7 +130,7 @@
     .dot.connected { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
     .dot.error { background: var(--rose); }
 
-    /* Floating Silent Toast Notifications */
+    /* Floating Toast Notifications */
     .toast-container {
       position: fixed;
       top: 16px;
@@ -431,7 +436,7 @@
     .empty-state {
       margin: auto;
       text-align: center;
-      max-width: 340px;
+      max-width: 360px;
       color: var(--muted);
       font-size: 13px;
       line-height: 1.5;
@@ -531,12 +536,16 @@
       color: var(--cyan);
       border: 1px solid var(--border-glow);
     }
+    button.emerald-btn {
+      background: linear-gradient(135deg, var(--emerald), #10b981);
+      color: #060913;
+    }
 
-    /* Share QR Modal */
+    /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(3, 6, 15, 0.78);
+      background: rgba(3, 6, 15, 0.82);
       backdrop-filter: blur(8px);
       display: flex;
       align-items: center;
@@ -550,20 +559,23 @@
       border: 1px solid var(--border-glow);
       border-radius: 18px;
       padding: 22px;
-      max-width: 340px;
+      max-width: 420px;
       width: 100%;
       text-align: center;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+      max-height: 90vh;
+      overflow-y: auto;
     }
     .modal-card h3 {
-      margin: 0 0 6px;
-      font-size: 17px;
+      margin: 0 0 8px;
+      font-size: 18px;
       color: #fff;
     }
     .modal-card p {
-      margin: 0 0 16px;
-      font-size: 12px;
+      margin: 0 0 14px;
+      font-size: 12.5px;
       color: var(--muted);
+      line-height: 1.5;
     }
     .qr-frame {
       background: #ffffff;
@@ -590,13 +602,40 @@
       word-break: break-all;
       margin-bottom: 14px;
     }
+
+    /* Instructions List inside Notifications Modal */
+    .instr-list {
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .instr-step {
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--text);
+    }
+    .instr-step strong {
+      color: var(--cyan);
+      display: block;
+      margin-bottom: 2px;
+    }
+    .modal-btn-row {
+      display: flex;
+      gap: 8px;
+    }
   </style>
 </head>
 <body>
 
 <div class="toast-container" id="toastContainer"></div>
 
-<div class="app-shell">
+<div class="app-shell" id="appShell">
   <div class="topbar">
     <div class="brand">
       <div class="brand-icon">⚡</div>
@@ -607,7 +646,7 @@
     </div>
 
     <div class="top-actions">
-      <button class="ghost" id="notifBtn" onclick="requestSystemNotifications()">🔕 Silent Alerts</button>
+      <button class="ghost" id="notifBtn" onclick="openNotifInstructions()">🔔 Notifications</button>
       <button class="qr-trigger" onclick="openQrModal()">📲 Share App QR</button>
       <div class="status-pill">
         <span id="statusDot" class="dot"></span>
@@ -672,7 +711,7 @@
         <div class="empty-state">
           <div class="big-icon">💬</div>
           <strong>Multi-Chat Encrypted Workspace</strong><br/>
-          Share your <strong>8-Digit Code</strong> or enter someone else's code to open a dedicated encrypted conversation. Silent visual notifications will alert you when new messages arrive.
+          Share your <strong>8-Digit Code</strong> or enter someone else's code to open a dedicated encrypted conversation. Tap <strong>🔔 Notifications</strong> at the top to view setup instructions and test the 18.25 kHz 3-tone alert.
         </div>
       </div>
 
@@ -681,6 +720,35 @@
         <button id="sendBtn" onclick="sendMessage()" disabled>Send</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- Notifications Instructions Modal -->
+<div class="modal-backdrop hidden" id="notifModal" onclick="if(event.target===this) closeNotifInstructions()">
+  <div class="modal-card">
+    <h3>🔔 Notification & Audio Alert Setup</h3>
+    <p>When a message arrives, the app plays <strong>3 distinct ultrasonic tones at 18.25 kHz</strong> (0.75s each) and flashes a visual banner.</p>
+
+    <div class="instr-list">
+      <div class="instr-step">
+        <strong>Step 1: Unlock iPad Audio</strong>
+        Safari mutes web audio until you tap the page. Tap <em>Test 18.25 kHz Alert</em> below (and ensure your iPad volume is turned up) so incoming messages can play the 3-tone sequence.
+      </div>
+      <div class="instr-step">
+        <strong>Step 2: Add to Home Screen (For iPadOS Banners)</strong>
+        In Safari, tap the <strong>Share</strong> button (square with upward arrow) → <strong>Add to Home Screen</strong> → <strong>Add</strong>. Then open <strong>Ultrasonic Chat</strong> from your Home Screen.
+      </div>
+      <div class="instr-step">
+        <strong>Step 3: Enable System Notifications</strong>
+        Once launched from your Home Screen, tap <em>Enable System Alerts</em> below and tap <strong>Allow</strong> when iPadOS asks for permission.
+      </div>
+    </div>
+
+    <div class="modal-btn-row" style="margin-bottom: 8px;">
+      <button class="emerald-btn" style="flex:1;" onclick="playUltrasonicThreeToneAlert()">🔊 Test 18.25 kHz Alert</button>
+      <button class="qr-trigger" style="flex:1;" id="permRequestBtn" onclick="requestSystemNotifications()">Enable System Alerts</button>
+    </div>
+    <button class="ghost" style="width:100%;" onclick="closeNotifInstructions()">Close Instructions</button>
   </div>
 </div>
 
@@ -707,11 +775,64 @@
   let pingTimer = null;
   let myCode = '';
   let rxBuffer = new Uint8Array(0);
+  let audioCtx = null;
 
   const chats = new Map();
   let activeChatCode = null;
 
-  /* --- SILENT VISUAL & SYSTEM NOTIFICATIONS (NO SOUND) --- */
+  /* --- 18.25 kHz 3-TONE ULTRASONIC AUDIO ALERT (0.75s EACH) --- */
+  function unlockAudioContext() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+    if (!audioCtx) {
+      audioCtx = new AudioContextClass();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playUltrasonicThreeToneAlert() {
+    const ctx = unlockAudioContext();
+    if (!ctx) return;
+
+    // 3 distinct tones in the 18.25 kHz band, each 0.75 seconds long
+    const frequencies = [18100, 18250, 18400];
+    const toneDuration = 0.75;
+    const gapDuration = 0.12;
+    const now = ctx.currentTime + 0.02;
+
+    frequencies.forEach((freq, idx) => {
+      const start = now + idx * (toneDuration + gapDuration);
+      const end = start + toneDuration;
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+
+      // Smooth 20ms attack and release envelope to prevent audible speaker clicks
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.95, start + 0.02);
+      gain.gain.setValueAtTime(0.95, end - 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, end);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(start);
+      osc.stop(end + 0.01);
+    });
+  }
+
+  // Automatically unlock Web Audio on first user touch/click anywhere on the page
+  ['touchstart', 'click', 'keydown'].forEach(evtName => {
+    window.addEventListener(evtName, unlockAudioContext, { once: true, passive: true });
+  });
+
+  /* --- VISUAL & SYSTEM NOTIFICATIONS --- */
   function updateTabBadge() {
     let totalUnread = 0;
     for (const chat of chats.values()) {
@@ -720,7 +841,13 @@
     document.title = totalUnread > 0 ? `(${totalUnread}) ${BASE_TITLE}` : BASE_TITLE;
   }
 
-  function showSilentToast(senderCode, title, bodyText) {
+  function pulseAppBorder() {
+    const shell = document.getElementById('appShell');
+    shell.classList.add('pulse-alert');
+    setTimeout(() => shell.classList.remove('pulse-alert'), 900);
+  }
+
+  function showToast(senderCode, title, bodyText) {
     const container = document.getElementById('toastContainer');
     const toast = document.createElement('div');
     toast.className = 'toast';
@@ -742,22 +869,25 @@
     }, 4500);
   }
 
-  function triggerSilentNotification(senderCode, senderName, previewText) {
+  function triggerMessageAlert(senderCode, senderName, previewText) {
+    // 1. Play the 3 distinct 18.25 kHz tones (0.75s each)
+    playUltrasonicThreeToneAlert();
+
+    // 2. Pulse outer border & show banner
+    pulseAppBorder();
     const isMobileSidebarOpen = window.innerWidth <= 720 && !document.getElementById('sidebarPane').classList.contains('mobile-hidden');
     const isViewingDifferentChat = activeChatCode !== senderCode || isMobileSidebarOpen;
 
-    // 1. Show silent floating banner whenever user is not actively viewing this thread
     if (isViewingDifferentChat || document.hidden) {
-      showSilentToast(senderCode, senderName, previewText);
+      showToast(senderCode, senderName, previewText);
     }
 
-    // 2. Send silent OS banner if browser/Home Screen notifications are permitted
+    // 3. System notification if permitted (when installed to Home Screen or on desktop)
     if ('Notification' in window && Notification.permission === 'granted' && (document.hidden || isViewingDifferentChat)) {
       try {
         const n = new Notification(senderName, {
           body: previewText,
-          tag: 'chat-' + senderCode,
-          silent: true
+          tag: 'chat-' + senderCode
         });
         n.onclick = () => {
           window.focus();
@@ -770,30 +900,40 @@
     updateTabBadge();
   }
 
+  function openNotifInstructions() {
+    unlockAudioContext();
+    syncNotifButton();
+    document.getElementById('notifModal').classList.remove('hidden');
+  }
+
+  function closeNotifInstructions() {
+    document.getElementById('notifModal').classList.add('hidden');
+  }
+
   async function requestSystemNotifications() {
-    const btn = document.getElementById('notifBtn');
+    unlockAudioContext();
+    const permBtn = document.getElementById('permRequestBtn');
     if (!('Notification' in window)) {
-      showSilentToast(myCode, 'Silent In-App Alerts Active', 'Visual banners and unread badges are enabled.');
+      permBtn.innerText = 'Add to Home Screen First';
       return;
     }
     if (Notification.permission === 'granted') {
-      btn.innerText = '🔕 Alerts On (Silent)';
-      showSilentToast(myCode, 'Silent Alerts Active', 'System banners will appear silently without sound.');
+      permBtn.innerText = 'System Alerts Active ✓';
       return;
     }
     const perm = await Notification.requestPermission();
+    syncNotifButton();
     if (perm === 'granted') {
-      btn.innerText = '🔕 Alerts On (Silent)';
-      showSilentToast(myCode, 'Silent Alerts Enabled', 'You will receive silent visual notifications for new messages.');
-    } else {
-      btn.innerText = '🔕 In-App Only';
+      showToast(myCode, 'System Alerts Enabled', 'Notifications and 18.25 kHz audio alerts are active.');
     }
   }
 
   function syncNotifButton() {
-    const btn = document.getElementById('notifBtn');
+    const topBtn = document.getElementById('notifBtn');
+    const modalBtn = document.getElementById('permRequestBtn');
     if ('Notification' in window && Notification.permission === 'granted') {
-      btn.innerText = '🔕 Alerts On (Silent)';
+      topBtn.innerText = '🔔 Notifications (On)';
+      if (modalBtn) modalBtn.innerText = 'System Alerts Active ✓';
     }
   }
 
@@ -1323,7 +1463,7 @@
     if (data.type === 'HELLO') {
       if (isNew) {
         pushChatMessage(senderCode, { type: 'system', text: `${chat.name} (#${senderCode}) joined the chat.` });
-        triggerSilentNotification(senderCode, chat.name, 'Started a new encrypted chat with you');
+        triggerMessageAlert(senderCode, chat.name, 'Started a new encrypted chat with you');
       }
       if (!activeChatCode) selectChat(senderCode);
       else renderChatList();
@@ -1350,7 +1490,7 @@
         meta: `Decrypted [${key}] • ${data.cipher}`
       });
       if (!activeChatCode) selectChat(senderCode);
-      triggerSilentNotification(senderCode, chat.name, decrypted);
+      triggerMessageAlert(senderCode, chat.name, decrypted);
       setStatus('connected', `${chats.size} Active`);
     }
   }

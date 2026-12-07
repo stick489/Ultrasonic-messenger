@@ -3,62 +3,108 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>8-Digit Encrypted Chat</title>
+  <title>Ultrasonic Messenger — P2P Encrypted Multi-Chat</title>
   <style>
     :root {
-      --bg: #0d1117;
-      --panel: #161b22;
-      --border: #30363d;
-      --accent: #58a6ff;
-      --accent-glow: rgba(88, 166, 255, 0.25);
-      --green: #3fb950;
-      --red: #f85149;
-      --yellow: #d29922;
-      --text: #e6edf3;
-      --muted: #8b949e;
+      --bg-deep: #060913;
+      --bg-panel: rgba(15, 23, 42, 0.86);
+      --bg-card: rgba(30, 41, 59, 0.65);
+      --border: rgba(148, 163, 184, 0.18);
+      --border-glow: rgba(56, 189, 248, 0.45);
+      --cyan: #38bdf8;
+      --purple: #818cf8;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --amber: #fbbf24;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
     }
     * { box-sizing: border-box; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
-      background: var(--bg);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.14), transparent 38%),
+        radial-gradient(circle at 85% 85%, rgba(129, 140, 248, 0.16), transparent 42%),
+        var(--bg-deep);
       color: var(--text);
       margin: 0;
       padding: 12px;
+      height: 100vh;
       display: flex;
       justify-content: center;
+      align-items: center;
     }
-    .app {
+
+    .app-shell {
       width: 100%;
-      max-width: 720px;
-      background: var(--panel);
+      max-width: 1040px;
+      height: 94vh;
+      max-height: 860px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
+      border-radius: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(56, 189, 248, 0.08);
       display: flex;
       flex-direction: column;
-      height: 94vh;
-      max-height: 880px;
+      overflow: hidden;
     }
-    .header {
-      padding: 14px 18px;
+
+    /* Top Navigation Bar */
+    .topbar {
+      padding: 12px 18px;
+      background: rgba(9, 13, 26, 0.9);
       border-bottom: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: #090c10;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
       gap: 10px;
     }
-    .header h2 {
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--cyan), var(--purple));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      color: #060913;
+      font-size: 17px;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.4);
+    }
+    .brand h1 {
       margin: 0;
       font-size: 16px;
-      letter-spacing: 0.5px;
-      color: var(--accent);
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      background: linear-gradient(90deg, #fff, var(--cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand span {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
     .status-pill {
       display: flex;
       align-items: center;
-      gap: 8px;
-      background: #161b22;
+      gap: 7px;
+      background: var(--bg-card);
       border: 1px solid var(--border);
       padding: 6px 12px;
       border-radius: 999px;
@@ -66,30 +112,73 @@
       font-weight: 600;
     }
     .dot {
-      width: 9px;
-      height: 9px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
-      background: var(--yellow);
+      background: var(--amber);
     }
-    .dot.ready { background: var(--accent); }
-    .dot.connected {
-      background: var(--green);
-      box-shadow: 0 0 8px rgba(63, 185, 80, 0.6);
-    }
-    .dot.error { background: var(--red); }
+    .dot.ready { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+    .dot.connected { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+    .dot.error { background: var(--rose); }
 
-    .connect-bar {
-      padding: 12px 18px;
-      border-bottom: 1px solid var(--border);
-      background: #12161d;
+    /* Main Split Layout */
+    .workspace {
+      flex: 1;
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px 14px;
-      align-items: end;
-      font-size: 12px;
+      grid-template-columns: 310px 1fr;
+      overflow: hidden;
     }
-    @media (max-width: 580px) {
-      .connect-bar { grid-template-columns: 1fr; }
+    @media (max-width: 720px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .sidebar.mobile-hidden { display: none; }
+      .chat-pane.mobile-hidden { display: none; }
+    }
+
+    /* Left Sidebar */
+    .sidebar {
+      border-right: 1px solid var(--border);
+      background: rgba(10, 15, 29, 0.72);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .identity-card {
+      padding: 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .id-banner {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(129, 140, 248, 0.14));
+      border: 1px solid var(--border-glow);
+      border-radius: 10px;
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .id-banner small {
+      display: block;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+    }
+    .id-digits {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: var(--cyan);
+    }
+
+    .mini-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 0.85fr;
+      gap: 8px;
     }
     .field {
       display: flex;
@@ -97,71 +186,185 @@
       gap: 4px;
     }
     .field label {
+      font-size: 11px;
       color: var(--muted);
       display: flex;
       justify-content: space-between;
     }
-    .my-id-box {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: var(--bg);
+    input[type="text"] {
+      background: rgba(6, 9, 19, 0.85);
       border: 1px solid var(--border);
-      border-radius: 6px;
+      color: var(--text);
       padding: 7px 10px;
-      font-size: 15px;
-      font-weight: 700;
-      letter-spacing: 2px;
-      color: var(--accent);
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
     }
-    .join-row {
+    input[type="text"]:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+    }
+    input.key-input {
+      font-family: monospace;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--emerald);
+      text-align: center;
+    }
+    input.code-input {
+      font-family: monospace;
+      letter-spacing: 1.5px;
+    }
+
+    .new-chat-box {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .new-chat-row {
       display: flex;
       gap: 6px;
     }
-    input[type="text"].text-input {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      font-weight: 600;
-      padding: 7px 10px;
-      border-radius: 6px;
-      font-size: 14px;
-      width: 100%;
-      outline: none;
-    }
-    input[type="text"].text-input:focus {
-      border-color: var(--accent);
-    }
-    input[type="text"].code-input {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      font-weight: bold;
-      letter-spacing: 2px;
-      padding: 7px 10px;
-      border-radius: 6px;
-      font-size: 14px;
-      width: 100%;
-      outline: none;
-    }
-    input[type="text"].code-input:focus {
-      border-color: var(--accent);
-    }
-    input[type="text"].key-input {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--green);
-      font-weight: bold;
-      letter-spacing: 3px;
+
+    .chat-list-header {
+      padding: 10px 14px 6px;
+      font-size: 11px;
+      font-weight: 700;
       text-transform: uppercase;
-      padding: 7px 10px;
-      border-radius: 6px;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    .chat-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .chat-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      background: rgba(30, 41, 59, 0.35);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .chat-item:hover {
+      background: rgba(30, 41, 59, 0.7);
+      border-color: var(--border);
+    }
+    .chat-item.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(129, 140, 248, 0.14));
+      border-color: var(--border-glow);
+    }
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #1e293b, #334155);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
       font-size: 14px;
-      width: 100%;
-      outline: none;
+      color: var(--cyan);
+      flex-shrink: 0;
+    }
+    .chat-item.active .avatar {
+      background: linear-gradient(135deg, var(--cyan), var(--purple));
+      color: #060913;
+      border: none;
+    }
+    .chat-item-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .chat-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+    .chat-item-name {
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chat-item-code {
+      font-family: monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .chat-item-preview {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+    .unread-badge {
+      background: var(--cyan);
+      color: #060913;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      flex-shrink: 0;
     }
 
-    .chat-box {
+    /* Right Chat Pane */
+    .chat-pane {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: rgba(6, 9, 19, 0.35);
+    }
+    .chat-header {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .chat-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .back-btn {
+      display: none;
+    }
+    @media (max-width: 720px) {
+      .back-btn { display: inline-flex; }
+    }
+    .chat-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .chat-subtitle {
+      font-size: 11px;
+      color: var(--emerald);
+      font-family: monospace;
+    }
+
+    .messages-area {
       flex: 1;
       padding: 18px;
       overflow-y: auto;
@@ -169,34 +372,55 @@
       flex-direction: column;
       gap: 12px;
     }
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      max-width: 340px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .empty-state .big-icon {
+      font-size: 36px;
+      margin-bottom: 8px;
+    }
+
     .msg {
-      max-width: 82%;
+      max-width: 78%;
       padding: 10px 14px;
-      border-radius: 10px;
+      border-radius: 14px;
       font-size: 14px;
-      line-height: 1.4;
+      line-height: 1.45;
       word-wrap: break-word;
+      animation: popIn 0.16s ease-out;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
     }
     .msg.sent {
       align-self: flex-end;
-      background: #1f6feb;
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
       color: #fff;
-      border-bottom-right-radius: 2px;
+      border-bottom-right-radius: 4px;
+      box-shadow: 0 6px 18px rgba(2, 132, 199, 0.25);
     }
     .msg.received {
       align-self: flex-start;
-      background: #21262d;
+      background: var(--bg-card);
       border: 1px solid var(--border);
-      border-bottom-left-radius: 2px;
+      border-bottom-left-radius: 4px;
     }
     .msg.system {
       align-self: center;
-      max-width: 94%;
-      background: transparent;
+      max-width: 90%;
+      background: rgba(30, 41, 59, 0.4);
       border: 1px dashed var(--border);
       color: var(--muted);
       font-size: 12px;
       text-align: center;
+      border-radius: 10px;
+      padding: 7px 12px;
     }
     .msg-sender {
       font-size: 11px;
@@ -205,119 +429,392 @@
       margin-bottom: 3px;
     }
     .msg-meta {
-      font-size: 11px;
+      font-size: 10px;
       opacity: 0.7;
-      margin-top: 4px;
+      margin-top: 5px;
       font-family: monospace;
     }
-    .input-area {
-      padding: 14px 18px;
+
+    .composer {
+      padding: 12px 16px;
       border-top: 1px solid var(--border);
+      background: rgba(9, 13, 26, 0.88);
       display: flex;
       gap: 10px;
-      background: #090c10;
     }
-    .input-area input {
+    .composer input {
       flex: 1;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 10px 14px;
-      border-radius: 8px;
-      font-size: 15px;
-      outline: none;
+      padding: 11px 14px;
+      font-size: 14px;
+      border-radius: 10px;
     }
-    .input-area input:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px var(--accent-glow);
-    }
+
+    /* Buttons */
     button {
-      background: var(--accent);
-      color: #090c10;
+      background: linear-gradient(135deg, var(--cyan), #60a5fa);
+      color: #060913;
       border: none;
-      padding: 8px 12px;
-      border-radius: 6px;
+      padding: 8px 13px;
+      border-radius: 8px;
       font-weight: 700;
+      font-size: 12px;
       cursor: pointer;
-      font-size: 13px;
       white-space: nowrap;
+      transition: transform 0.1s, opacity 0.15s;
     }
-    button:hover { opacity: 0.9; }
-    button:disabled { opacity: 0.4; cursor: not-allowed; }
-    button.mini-btn {
-      background: #21262d;
+    button:hover { opacity: 0.92; }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    button.ghost {
+      background: var(--bg-card);
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 4px 8px;
+    }
+    button.qr-trigger {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(129, 140, 248, 0.2));
+      color: var(--cyan);
+      border: 1px solid var(--border-glow);
+    }
+
+    /* Share QR Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 15, 0.78);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.hidden { display: none; }
+    .modal-card {
+      background: #0f172a;
+      border: 1px solid var(--border-glow);
+      border-radius: 18px;
+      padding: 22px;
+      max-width: 340px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+    }
+    .modal-card h3 {
+      margin: 0 0 6px;
+      font-size: 17px;
+      color: #fff;
+    }
+    .modal-card p {
+      margin: 0 0 16px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .qr-frame {
+      background: #ffffff;
+      padding: 14px;
+      border-radius: 14px;
+      display: inline-block;
+      margin-bottom: 14px;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.25);
+    }
+    .qr-frame canvas {
+      display: block;
+      width: 210px;
+      height: 210px;
+      image-rendering: pixelated;
+    }
+    .url-chip {
+      background: rgba(6, 9, 19, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-family: monospace;
       font-size: 11px;
+      color: var(--cyan);
+      word-break: break-all;
+      margin-bottom: 14px;
     }
   </style>
 </head>
 <body>
 
-<div class="app">
-  <div class="header">
-    <h2>⚡ 8-DIGIT ENCRYPTED CHAT</h2>
-    <div class="status-pill">
-      <span id="statusDot" class="dot"></span>
-      <span id="statusText">Connecting...</span>
-    </div>
-  </div>
-
-  <div class="connect-bar">
-    <div class="field">
-      <label><span>Your Display Name</span> <span id="nameStatus" style="color:var(--green)">OK</span></label>
-      <input type="text" id="displayName" class="text-input" maxlength="16" placeholder="Enter your name..." oninput="validateNameUI()" />
-    </div>
-
-    <div class="field">
-      <label><span>4-Letter Cipher Key</span> <span id="keyStatus" style="color:var(--green)">OK</span></label>
-      <input type="text" id="cipherKey" class="key-input" maxlength="4" value="NOVA" oninput="validateKey()" />
-    </div>
-
-    <div class="field">
-      <label><span>Your 8-Digit Code</span></label>
-      <div class="my-id-box">
-        <span id="myCode">--------</span>
-        <button class="mini-btn" onclick="copyMyCode()">Copy</button>
+<div class="app-shell">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-icon">⚡</div>
+      <div>
+        <h1>ULTRASONIC MESSENGER</h1>
+        <span>Multi-Session P2P Vigenère Encrypted Chat</span>
       </div>
     </div>
 
-    <div class="field">
-      <label><span>Partner's 8-Digit Code</span></label>
-      <div class="join-row">
-        <input type="text" id="partnerCode" class="code-input" inputmode="numeric" maxlength="8" placeholder="12345678" oninput="this.value=this.value.replace(/\D/g,'')" />
-        <button id="connectBtn" onclick="connectToPartner()" disabled>Connect</button>
+    <div class="top-actions">
+      <button class="qr-trigger" onclick="openQrModal()">📲 Share App QR</button>
+      <div class="status-pill">
+        <span id="statusDot" class="dot"></span>
+        <span id="statusText">Connecting...</span>
       </div>
     </div>
   </div>
 
-  <div class="chat-box" id="chatBox">
-    <div class="msg system">
-      Pick a clean <strong>Display Name</strong>, match your <strong>Cipher Key</strong>, and enter your partner's <strong>8-Digit Code</strong> to connect.
+  <div class="workspace">
+    <!-- Left Sidebar: Profile, Add Chat, Active Conversations -->
+    <div class="sidebar" id="sidebarPane">
+      <div class="identity-card">
+        <div class="id-banner">
+          <div>
+            <small>Your 8-Digit Code</small>
+            <div class="id-digits" id="myCode">--------</div>
+          </div>
+          <button class="ghost" onclick="copyMyCode()">Copy</button>
+        </div>
+
+        <div class="mini-grid">
+          <div class="field">
+            <label><span>Display Name</span> <span id="nameStatus" style="color:var(--muted)">Default</span></label>
+            <input type="text" id="displayName" maxlength="16" placeholder="Your name..." oninput="validateNameUI()" />
+          </div>
+          <div class="field">
+            <label><span>Cipher Key</span> <span id="keyStatus" style="color:var(--emerald)">OK</span></label>
+            <input type="text" id="cipherKey" class="key-input" maxlength="4" value="NOVA" oninput="validateKey()" />
+          </div>
+        </div>
+      </div>
+
+      <div class="new-chat-box">
+        <label style="font-size:11px; color:var(--muted);">Start / Join a Chat (8-Digit Code)</label>
+        <div class="new-chat-row">
+          <input type="text" id="partnerCodeInput" class="code-input" inputmode="numeric" maxlength="8" placeholder="12345678" oninput="this.value=this.value.replace(/\D/g,'')" onkeydown="if(event.key==='Enter') startNewChat()" />
+          <button id="connectBtn" onclick="startNewChat()" disabled>+ Chat</button>
+        </div>
+      </div>
+
+      <div class="chat-list-header">
+        <span>Active Chats</span>
+        <span id="chatCount">0</span>
+      </div>
+
+      <div class="chat-list" id="chatList"></div>
+    </div>
+
+    <!-- Right Pane: Active Thread -->
+    <div class="chat-pane mobile-hidden" id="chatPane">
+      <div class="chat-header">
+        <div class="chat-header-left">
+          <button class="ghost back-btn" onclick="showMobileSidebar()">← Chats</button>
+          <div>
+            <div class="chat-title" id="activeChatTitle">No Chat Selected</div>
+            <div class="chat-subtitle" id="activeChatSub">Enter an 8-digit code on the left to start</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="messages-area" id="messagesArea">
+        <div class="empty-state">
+          <div class="big-icon">💬</div>
+          <strong>Multi-Chat Encrypted Workspace</strong><br/>
+          Share your <strong>8-Digit Code</strong> or enter someone else's code to open a dedicated encrypted conversation. You can switch between multiple people anytime.
+        </div>
+      </div>
+
+      <div class="composer">
+        <input type="text" id="msgInput" placeholder="Select or start a chat first..." disabled onkeydown="if(event.key==='Enter') sendMessage()" />
+        <button id="sendBtn" onclick="sendMessage()" disabled>Send</button>
+      </div>
     </div>
   </div>
+</div>
 
-  <div class="input-area">
-    <input type="text" id="msgInput" placeholder="Enter partner's code & tap Connect..." disabled onkeydown="if(event.key==='Enter') sendMessage()" />
-    <button id="sendBtn" onclick="sendMessage()" disabled>Send</button>
+<!-- Share Website QR Code Modal -->
+<div class="modal-backdrop hidden" id="qrModal" onclick="if(event.target===this) closeQrModal()">
+  <div class="modal-card">
+    <h3>Scan to Open Messenger</h3>
+    <p>Point another device's camera at this QR code to open the app instantly:</p>
+    <div class="qr-frame">
+      <canvas id="shareQrCanvas"></canvas>
+    </div>
+    <div class="url-chip">https://stick489.github.io/Ultrasonic-messenger/</div>
+    <button style="width:100%;" onclick="closeQrModal()">Done</button>
   </div>
 </div>
 
 <script>
+  const APP_URL = 'https://stick489.github.io/Ultrasonic-messenger/';
   const BROKER_URL = 'wss://broker.emqx.io:8084/mqtt';
   const TOPIC_PREFIX = 'vig8_chat_room/';
 
   let ws = null;
   let pingTimer = null;
-  let helloTimer = null;
   let myCode = '';
-  let partnerCode = '';
-  let partnerName = '';
-  let isConfirmed = false;
   let rxBuffer = new Uint8Array(0);
 
-  // Encoded blocked root terms (profanity, slurs, explicit/harmful terms) checked after leetspeak normalization
+  // Multi-chat state: Map of partnerCode -> { code, name, messages: [], unread: 0, retryTimer: null }
+  const chats = new Map();
+  let activeChatCode = null;
+
+  /* --- SELF-CONTAINED ISO/IEC 18004 QR GENERATOR (For App URL) --- */
+  const StaticQR = (() => {
+    const EXP = new Uint8Array(256), LOG = new Uint8Array(256);
+    for (let i = 0, x = 1; i < 255; i++) {
+      EXP[i] = x; LOG[x] = i;
+      x = (x << 1) ^ (x & 128 ? 0x11d : 0);
+    }
+    const gfMul = (a, b) => (a === 0 || b === 0) ? 0 : EXP[(LOG[a] + LOG[b]) % 255];
+
+    function rsEncode(data, ecLen) {
+      let gen = [1];
+      for (let i = 0; i < ecLen; i++) {
+        const next = new Array(gen.length + 1).fill(0);
+        for (let j = 0; j < gen.length; j++) {
+          next[j] ^= gen[j];
+          next[j + 1] ^= gfMul(gen[j], EXP[i]);
+        }
+        gen = next;
+      }
+      const res = new Uint8Array(data.length + ecLen);
+      res.set(data);
+      for (let i = 0; i < data.length; i++) {
+        const c = res[i];
+        if (c !== 0) {
+          for (let j = 0; j < gen.length; j++) res[i + j] ^= gfMul(gen[j], c);
+        }
+      }
+      return res.slice(data.length);
+    }
+
+    // Versions 1..6 Level L [totalData, ecPerBlock]
+    const SPECS = [null, [19, 7], [34, 10], [55, 15], [80, 20], [108, 26]];
+    const ALIGN = [[], [], [6, 18], [6, 22], [6, 26], [6, 30]];
+
+    function render(text, canvas) {
+      const bytes = new TextEncoder().encode(text);
+      let ver = 1;
+      while (ver <= 5 && SPECS[ver][0] < bytes.length + 2) ver++;
+      const [totalData, ecLen] = SPECS[ver];
+      const size = ver * 4 + 17;
+      const grid = Array.from({ length: size }, () => new Int8Array(size));
+      const func = Array.from({ length: size }, () => new Uint8Array(size));
+
+      const setMod = (r, c, dark) => {
+        if (r >= 0 && r < size && c >= 0 && c < size) {
+          grid[r][c] = dark ? 1 : -1;
+          func[r][c] = 1;
+        }
+      };
+
+      [[0, 0], [0, size - 7], [size - 7, 0]].forEach(([r, c]) => {
+        for (let dr = -1; dr <= 7; dr++) {
+          for (let dc = -1; dc <= 7; dc++) {
+            const dark = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6 &&
+              (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+            setMod(r + dr, c + dc, dark);
+          }
+        }
+      });
+
+      const pos = ALIGN[ver];
+      for (let i = 0; i < pos.length; i++) {
+        for (let j = 0; j < pos.length; j++) {
+          const r = pos[i], c = pos[j];
+          if (func[r][c]) continue;
+          for (let dr = -2; dr <= 2; dr++) {
+            for (let dc = -2; dc <= 2; dc++) {
+              setMod(r + dr, c + dc, Math.abs(dr) === 2 || Math.abs(dc) === 2 || (dr === 0 && dc === 0));
+            }
+          }
+        }
+      }
+
+      for (let i = 8; i < size - 8; i++) {
+        setMod(6, i, i % 2 === 0);
+        setMod(i, 6, i % 2 === 0);
+      }
+      setMod(size - 8, 8, true);
+
+      // Format info for Level L + Mask 0 -> 0x77c4
+      const fmt = 0x77c4;
+      for (let i = 0; i < 15; i++) {
+        const bit = ((fmt >> i) & 1) === 1;
+        if (i < 6) setMod(8, i, bit);
+        else if (i < 8) setMod(8, i + 1, bit);
+        else setMod(8, size - 15 + i, bit);
+
+        if (i < 8) setMod(size - 1 - i, 8, bit);
+        else if (i < 9) setMod(15 - i, 8, bit);
+        else setMod(14 - i, 8, bit);
+      }
+
+      const bits = [];
+      const push = (v, l) => { for (let i = l - 1; i >= 0; i--) bits.push((v >> i) & 1); };
+      push(0b0100, 4);
+      push(bytes.length, 8);
+      bytes.forEach(b => push(b, 8));
+      push(0, Math.min(4, totalData * 8 - bits.length));
+      while (bits.length % 8 !== 0) bits.push(0);
+      const pads = [0xec, 0x11];
+      for (let i = 0; bits.length < totalData * 8; i++) push(pads[i % 2], 8);
+
+      const dataBytes = new Uint8Array(totalData);
+      for (let i = 0; i < totalData; i++) {
+        let b = 0;
+        for (let j = 0; j < 8; j++) b = (b << 1) | bits[i * 8 + j];
+        dataBytes[i] = b;
+      }
+
+      const ecBytes = rsEncode(dataBytes, ecLen);
+      const full = new Uint8Array(totalData + ecLen);
+      full.set(dataBytes);
+      full.set(ecBytes, totalData);
+
+      let bitIdx = 0, up = true;
+      for (let right = size - 1; right >= 1; right -= 2) {
+        if (right === 6) right = 5;
+        for (let vert = 0; vert < size; vert++) {
+          const r = up ? size - 1 - vert : vert;
+          for (let lr = 0; lr < 2; lr++) {
+            const c = right - lr;
+            if (!func[r][c]) {
+              let dark = false;
+              if (bitIdx < full.length * 8) {
+                dark = ((full[bitIdx >> 3] >> (7 - (bitIdx & 7))) & 1) === 1;
+                bitIdx++;
+              }
+              if ((r + c) % 2 === 0) dark = !dark;
+              grid[r][c] = dark ? 1 : -1;
+            }
+          }
+        }
+        up = !up;
+      }
+
+      const quiet = 4;
+      const scale = 6;
+      canvas.width = canvas.height = (size + quiet * 2) * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#060913';
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (grid[r][c] === 1) ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+        }
+      }
+    }
+
+    return { render };
+  })();
+
+  function openQrModal() {
+    const modal = document.getElementById('qrModal');
+    StaticQR.render(APP_URL, document.getElementById('shareQrCanvas'));
+    modal.classList.remove('hidden');
+  }
+
+  function closeQrModal() {
+    document.getElementById('qrModal').classList.add('hidden');
+  }
+
+  /* --- DISPLAY NAME MODERATION --- */
   const BLOCKED_B64 = [
     'ZnVjaw==','c2hpdA==','Yml0Y2g=','YXNzaG9sZQ==','YmFzdGFyZA==','Y3VudA==','ZGljaw==','Y29jaw==',
     'cHVzc3k=','d2hvcmU=','c2x1dA==','bmlnZ2Vy','bmlnZ2E=','ZmFnZ290','ZmFn','cmV0YXJk','a2lrZQ==',
@@ -346,21 +843,16 @@
 
   function isNameAllowed(rawName) {
     const cleaned = rawName.trim();
-    if (!cleaned) return true; // Empty falls back to default safe name
+    if (!cleaned) return true;
     if (cleaned.length < 2 || cleaned.length > 16) return false;
     if (!/^[a-zA-Z0-9 _-]+$/.test(cleaned)) return false;
 
     const normalized = normalizeForCheck(cleaned);
-    // Collapse repeated characters (e.g., "fuuuuck" -> "fuck")
     const collapsed = normalized.replace(/(.)\1{2,}/g, '$1$1');
     const singleCollapsed = normalized.replace(/(.)\1+/g, '$1');
 
     for (const bad of BLOCKED_WORDS) {
-      if (
-        normalized.includes(bad) ||
-        collapsed.includes(bad) ||
-        singleCollapsed.includes(bad)
-      ) {
+      if (normalized.includes(bad) || collapsed.includes(bad) || singleCollapsed.includes(bad)) {
         return false;
       }
     }
@@ -386,22 +878,22 @@
       return;
     }
     if (!/^[a-zA-Z0-9 _-]+$/.test(val)) {
-      status.innerText = 'Letters/Nums only';
-      status.style.color = 'var(--red)';
+      status.innerText = 'Invalid';
+      status.style.color = 'var(--rose)';
       return;
     }
     if (!isNameAllowed(val)) {
-      status.innerText = 'Not Allowed';
-      status.style.color = 'var(--red)';
+      status.innerText = 'Blocked';
+      status.style.color = 'var(--rose)';
       return;
     }
     if (val.trim().length < 2) {
-      status.innerText = 'Min 2 chars';
-      status.style.color = 'var(--yellow)';
+      status.innerText = 'Min 2';
+      status.style.color = 'var(--amber)';
       return;
     }
     status.innerText = 'OK';
-    status.style.color = 'var(--green)';
+    status.style.color = 'var(--emerald)';
   }
 
   function generateEightDigits() {
@@ -421,10 +913,10 @@
     const status = document.getElementById('keyStatus');
     if (input.value.length === 4) {
       status.innerText = 'OK';
-      status.style.color = 'var(--green)';
+      status.style.color = 'var(--emerald)';
     } else {
       status.innerText = '4 Ltrs';
-      status.style.color = 'var(--red)';
+      status.style.color = 'var(--rose)';
     }
   }
 
@@ -453,15 +945,106 @@
     return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
   }
 
-  function appendMessage(type, text, meta = '', senderLabel = '') {
-    const chat = document.getElementById('chatBox');
-    const div = document.createElement('div');
-    div.className = `msg ${type}`;
-    const senderHtml = senderLabel ? `<div class="msg-sender">${escapeHtml(senderLabel)}</div>` : '';
-    const metaHtml = meta ? `<div class="msg-meta">${escapeHtml(meta)}</div>` : '';
-    div.innerHTML = `${senderHtml}<div>${escapeHtml(text)}</div>${metaHtml}`;
-    chat.appendChild(div);
-    chat.scrollTop = chat.scrollHeight;
+  /* --- MULTI-CHAT MANAGEMENT --- */
+  function getOrCreateChat(code, name) {
+    if (!chats.has(code)) {
+      chats.set(code, {
+        code,
+        name: getSafeDisplayName(name, code),
+        messages: [],
+        unread: 0,
+        retryTimer: null
+      });
+    } else if (name) {
+      const c = chats.get(code);
+      c.name = getSafeDisplayName(name, code);
+    }
+    return chats.get(code);
+  }
+
+  function pushChatMessage(code, msgObj) {
+    const chat = getOrCreateChat(code);
+    chat.messages.push(msgObj);
+    if (activeChatCode !== code && msgObj.type === 'received') {
+      chat.unread++;
+    }
+    renderChatList();
+    if (activeChatCode === code) {
+      renderActiveChat();
+    }
+  }
+
+  function selectChat(code) {
+    const chat = chats.get(code);
+    if (!chat) return;
+    activeChatCode = code;
+    chat.unread = 0;
+
+    // Show chat pane on mobile screens
+    document.getElementById('sidebarPane').classList.add('mobile-hidden');
+    document.getElementById('chatPane').classList.remove('mobile-hidden');
+
+    const input = document.getElementById('msgInput');
+    input.disabled = false;
+    input.placeholder = `Message ${chat.name}...`;
+    document.getElementById('sendBtn').disabled = false;
+
+    renderChatList();
+    renderActiveChat();
+  }
+
+  function showMobileSidebar() {
+    document.getElementById('sidebarPane').classList.remove('mobile-hidden');
+    document.getElementById('chatPane').classList.add('mobile-hidden');
+  }
+
+  function renderChatList() {
+    const list = document.getElementById('chatList');
+    document.getElementById('chatCount').innerText = chats.size;
+    list.innerHTML = '';
+
+    for (const [code, chat] of chats.entries()) {
+      const lastMsg = chat.messages[chat.messages.length - 1];
+      const preview = lastMsg ? lastMsg.text : 'Connected • Say hello';
+      const initial = chat.name.charAt(0).toUpperCase();
+
+      const item = document.createElement('div');
+      item.className = 'chat-item' + (activeChatCode === code ? ' active' : '');
+      item.onclick = () => selectChat(code);
+      item.innerHTML = `
+        <div class="avatar">${escapeHtml(initial)}</div>
+        <div class="chat-item-info">
+          <div class="chat-item-top">
+            <span class="chat-item-name">${escapeHtml(chat.name)}</span>
+            <span class="chat-item-code">#${escapeHtml(code)}</span>
+          </div>
+          <div class="chat-item-preview">${escapeHtml(preview)}</div>
+        </div>
+        ${chat.unread > 0 ? `<span class="unread-badge">${chat.unread}</span>` : ''}
+      `;
+      list.appendChild(item);
+    }
+  }
+
+  function renderActiveChat() {
+    const chat = chats.get(activeChatCode);
+    if (!chat) return;
+
+    document.getElementById('activeChatTitle').innerText = chat.name;
+    document.getElementById('activeChatSub').innerText = `Direct Encrypted Session • ID #${chat.code}`;
+
+    const area = document.getElementById('messagesArea');
+    area.innerHTML = '';
+
+    for (const m of chat.messages) {
+      const div = document.createElement('div');
+      div.className = `msg ${m.type}`;
+      const senderHtml = m.sender ? `<div class="msg-sender">${escapeHtml(m.sender)}</div>` : '';
+      const metaHtml = m.meta ? `<div class="msg-meta">${escapeHtml(m.meta)}</div>` : '';
+      div.innerHTML = `${senderHtml}<div>${escapeHtml(m.text)}</div>${metaHtml}`;
+      area.appendChild(div);
+    }
+    area.scrollTop = area.scrollHeight;
   }
 
   /* --- STREAMING MQTT 3.1.1 BINARY ENGINE --- */
@@ -503,24 +1086,16 @@
   }
 
   function sendConnectPacket(clientId) {
-    const proto = mqttStr('MQTT');
-    const flags = new Uint8Array([0x04, 0x02, 0x00, 0x3c]);
-    const cid = mqttStr(clientId);
-    ws.send(buildPacket(0x10, [proto, flags, cid]));
+    ws.send(buildPacket(0x10, [mqttStr('MQTT'), new Uint8Array([0x04, 0x02, 0x00, 0x3c]), mqttStr(clientId)]));
   }
 
   function sendSubscribePacket(topic) {
-    const pktId = new Uint8Array([0x00, 0x01]);
-    const t = mqttStr(topic);
-    const qos = new Uint8Array([0x00]);
-    ws.send(buildPacket(0x82, [pktId, t, qos]));
+    ws.send(buildPacket(0x82, [new Uint8Array([0x00, 0x01]), mqttStr(topic), new Uint8Array([0x00])]));
   }
 
   function sendPublishPacket(topic, message) {
     if (!ws || ws.readyState !== WebSocket.OPEN) return;
-    const t = mqttStr(topic);
-    const m = enc.encode(message);
-    ws.send(buildPacket(0x30, [t, m]));
+    ws.send(buildPacket(0x30, [mqttStr(topic), enc.encode(message)]));
   }
 
   function appendRxBytes(chunk) {
@@ -533,15 +1108,11 @@
 
   function parseRxBuffer() {
     while (rxBuffer.length >= 2) {
-      let mult = 1, remLen = 0, idx = 1, b;
-      let completeVarInt = false;
+      let mult = 1, remLen = 0, idx = 1, b, completeVarInt = false;
       while (idx < rxBuffer.length) {
         b = rxBuffer[idx++];
         remLen += (b & 127) * mult;
-        if ((b & 128) === 0) {
-          completeVarInt = true;
-          break;
-        }
+        if ((b & 128) === 0) { completeVarInt = true; break; }
         mult *= 128;
       }
       if (!completeVarInt) return;
@@ -559,24 +1130,17 @@
       if (type === 0x20) {
         sendSubscribePacket(TOPIC_PREFIX + myCode);
         document.getElementById('connectBtn').disabled = false;
-        setStatus(
-          isConfirmed ? 'connected' : 'ready',
-          isConfirmed ? `Connected: ${partnerName}` : 'Ready'
-        );
+        setStatus(chats.size > 0 ? 'connected' : 'ready', chats.size > 0 ? `${chats.size} Active` : 'Online');
 
         clearInterval(pingTimer);
         pingTimer = setInterval(() => {
-          if (ws && ws.readyState === WebSocket.OPEN) {
-            ws.send(new Uint8Array([0xc0, 0x00]));
-          }
+          if (ws && ws.readyState === WebSocket.OPEN) ws.send(new Uint8Array([0xc0, 0x00]));
         }, 25000);
       } else if (type === 0x30) {
         const topicLen = (body[0] << 8) | body[1];
         let payloadStart = 2 + topicLen;
-        const qos = (flags >> 1) & 0x03;
-        if (qos > 0) payloadStart += 2;
-        const payloadStr = dec.decode(body.slice(payloadStart));
-        handleIncomingPayload(payloadStr);
+        if (((flags >> 1) & 0x03) > 0) payloadStart += 2;
+        handleIncomingPayload(dec.decode(body.slice(payloadStart)));
       }
     }
   }
@@ -584,7 +1148,6 @@
   function connectBroker() {
     setStatus('', 'Connecting...');
     rxBuffer = new Uint8Array(0);
-
     try {
       ws = new WebSocket(BROKER_URL, 'mqtt');
       ws.binaryType = 'arraybuffer';
@@ -593,14 +1156,8 @@
       return;
     }
 
-    ws.onopen = () => {
-      sendConnectPacket('v8_' + myCode + '_' + Math.floor(Math.random() * 99999));
-    };
-
-    ws.onmessage = (evt) => {
-      appendRxBytes(new Uint8Array(evt.data));
-    };
-
+    ws.onopen = () => sendConnectPacket('v8_' + myCode + '_' + Math.floor(Math.random() * 99999));
+    ws.onmessage = (evt) => appendRxBytes(new Uint8Array(evt.data));
     ws.onclose = () => {
       clearInterval(pingTimer);
       setStatus('', 'Reconnecting...');
@@ -610,65 +1167,47 @@
 
   function handleIncomingPayload(raw) {
     let data;
-    try {
-      data = JSON.parse(raw);
-    } catch {
-      return;
-    }
+    try { data = JSON.parse(raw); } catch { return; }
+    if (!/^\d{8}$/.test(data.from) || data.from === myCode) return;
 
-    if (data.type === 'HELLO' && /^\d{8}$/.test(data.from)) {
-      partnerCode = data.from;
-      partnerName = getSafeDisplayName(data.name, partnerCode);
-      document.getElementById('partnerCode').value = partnerCode;
-      confirmConnection(partnerCode, partnerName);
+    const senderCode = data.from;
+    const isNew = !chats.has(senderCode);
+    const chat = getOrCreateChat(senderCode, data.name);
 
+    if (data.type === 'HELLO') {
+      if (isNew) {
+        pushChatMessage(senderCode, { type: 'system', text: `${chat.name} (#${senderCode}) joined the chat.` });
+      }
+      if (!activeChatCode) selectChat(senderCode);
+      else renderChatList();
+
+      setStatus('connected', `${chats.size} Active`);
       const mySafeName = getSafeDisplayName(document.getElementById('displayName').value, myCode);
-      sendPublishPacket(
-        TOPIC_PREFIX + partnerCode,
-        JSON.stringify({ type: 'ACK', from: myCode, name: mySafeName })
-      );
-    } else if (data.type === 'ACK' && /^\d{8}$/.test(data.from)) {
-      clearInterval(helloTimer);
-      partnerCode = data.from;
-      partnerName = getSafeDisplayName(data.name, partnerCode);
-      confirmConnection(partnerCode, partnerName);
+      sendPublishPacket(TOPIC_PREFIX + senderCode, JSON.stringify({ type: 'ACK', from: myCode, name: mySafeName }));
+    } else if (data.type === 'ACK') {
+      clearInterval(chat.retryTimer);
+      setStatus('connected', `${chats.size} Active`);
+      renderChatList();
+      if (activeChatCode === senderCode) renderActiveChat();
     } else if (data.type === 'MSG' && typeof data.cipher === 'string') {
-      clearInterval(helloTimer);
-      if (/^\d{8}$/.test(data.from)) {
-        partnerCode = data.from;
-        partnerName = getSafeDisplayName(data.name, partnerCode);
-        document.getElementById('partnerCode').value = partnerCode;
-        confirmConnection(partnerCode, partnerName);
+      clearInterval(chat.retryTimer);
+      if (isNew) {
+        pushChatMessage(senderCode, { type: 'system', text: `${chat.name} (#${senderCode}) started a chat.` });
       }
       const key = getValidKey();
       const decrypted = vigenereAscii(data.cipher, key, true);
-      appendMessage(
-        'received',
-        decrypted,
-        `Decrypted [${key}] • Cipher: ${data.cipher}`,
-        `${partnerName} (${partnerCode})`
-      );
+      pushChatMessage(senderCode, {
+        type: 'received',
+        sender: chat.name,
+        text: decrypted,
+        meta: `Decrypted [${key}] • ${data.cipher}`
+      });
+      if (!activeChatCode) selectChat(senderCode);
+      setStatus('connected', `${chats.size} Active`);
     }
   }
 
-  function unlockInput(label) {
-    const input = document.getElementById('msgInput');
-    input.disabled = false;
-    input.placeholder = `Message ${label}...`;
-    document.getElementById('sendBtn').disabled = false;
-  }
-
-  function confirmConnection(targetDigits, targetName) {
-    const displayLabel = `${targetName} (${targetDigits})`;
-    if (!isConfirmed) {
-      appendMessage('system', `Connected to ${displayLabel}.`);
-    }
-    isConfirmed = true;
-    setStatus('connected', `Connected: ${targetName}`);
-    unlockInput(targetName);
-  }
-
-  function connectToPartner() {
+  function startNewChat() {
     const rawName = document.getElementById('displayName').value;
     if (rawName.trim() && !isNameAllowed(rawName)) {
       alert('That display name is not allowed. Please choose a respectful name.');
@@ -676,36 +1215,38 @@
       return;
     }
 
-    const target = document.getElementById('partnerCode').value.trim();
+    const input = document.getElementById('partnerCodeInput');
+    const target = input.value.trim();
     if (target.length !== 8) {
       alert('Enter a valid 8-digit code.');
       return;
     }
     if (target === myCode) {
-      alert('You cannot connect to your own 8-digit code.');
+      alert('You cannot start a chat with your own 8-digit code.');
       return;
     }
 
-    const mySafeName = getSafeDisplayName(rawName, myCode);
-    partnerCode = target;
-    partnerName = 'User-' + target.slice(-4);
-    isConfirmed = false;
-    unlockInput(target);
-    setStatus('', 'Linking ' + target + '...');
+    input.value = '';
+    const isNew = !chats.has(target);
+    const chat = getOrCreateChat(target);
+    if (isNew) {
+      pushChatMessage(target, { type: 'system', text: `Linking with #${target}...` });
+    }
+    selectChat(target);
+    setStatus('connected', `${chats.size} Active`);
 
-    clearInterval(helloTimer);
+    const mySafeName = getSafeDisplayName(rawName, myCode);
+    clearInterval(chat.retryTimer);
     const sendHello = () => {
-      sendPublishPacket(
-        TOPIC_PREFIX + partnerCode,
-        JSON.stringify({ type: 'HELLO', from: myCode, name: mySafeName })
-      );
+      sendPublishPacket(TOPIC_PREFIX + target, JSON.stringify({ type: 'HELLO', from: myCode, name: mySafeName }));
     };
     sendHello();
-    helloTimer = setInterval(sendHello, 2000);
-    setTimeout(() => clearInterval(helloTimer), 20000);
+    chat.retryTimer = setInterval(sendHello, 2000);
+    setTimeout(() => clearInterval(chat.retryTimer), 20000);
   }
 
   function sendMessage() {
+    if (!activeChatCode) return;
     const rawName = document.getElementById('displayName').value;
     if (rawName.trim() && !isNameAllowed(rawName)) {
       alert('That display name is not allowed. Please choose a respectful name.');
@@ -715,25 +1256,29 @@
 
     const input = document.getElementById('msgInput');
     const raw = input.value.replace(/[^\x20-\x7E]/g, '').trim();
-    if (!raw || !partnerCode || !ws || ws.readyState !== WebSocket.OPEN) return;
+    if (!raw || !ws || ws.readyState !== WebSocket.OPEN) return;
 
     const mySafeName = getSafeDisplayName(rawName, myCode);
     const key = getValidKey();
     const encrypted = vigenereAscii(raw, key, false);
+
     sendPublishPacket(
-      TOPIC_PREFIX + partnerCode,
+      TOPIC_PREFIX + activeChatCode,
       JSON.stringify({ type: 'MSG', from: myCode, name: mySafeName, cipher: encrypted })
     );
 
-    appendMessage('sent', raw, `Encrypted [${key}]: ${encrypted}`, `${mySafeName} (You)`);
+    pushChatMessage(activeChatCode, {
+      type: 'sent',
+      sender: `${mySafeName} (You)`,
+      text: raw,
+      meta: `Encrypted [${key}] • ${encrypted}`
+    });
     input.value = '';
   }
 
   async function copyMyCode() {
     if (!myCode) return;
-    try {
-      await navigator.clipboard.writeText(myCode);
-    } catch {}
+    try { await navigator.clipboard.writeText(myCode); } catch {}
   }
 
   window.addEventListener('load', () => {

@@ -29,7 +29,7 @@
     }
     .app {
       width: 100%;
-      max-width: 680px;
+      max-width: 720px;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -37,7 +37,7 @@
       display: flex;
       flex-direction: column;
       height: 94vh;
-      max-height: 860px;
+      max-height: 880px;
     }
     .header {
       padding: 14px 18px;
@@ -79,22 +79,22 @@
     .dot.error { background: var(--red); }
 
     .connect-bar {
-      padding: 14px 18px;
+      padding: 12px 18px;
       border-bottom: 1px solid var(--border);
       background: #12161d;
       display: grid;
-      grid-template-columns: 1fr 1.2fr 0.8fr;
-      gap: 12px;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 14px;
       align-items: end;
       font-size: 12px;
     }
-    @media (max-width: 600px) {
+    @media (max-width: 580px) {
       .connect-bar { grid-template-columns: 1fr; }
     }
     .field {
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 4px;
     }
     .field label {
       color: var(--muted);
@@ -109,7 +109,7 @@
       border: 1px solid var(--border);
       border-radius: 6px;
       padding: 7px 10px;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
       letter-spacing: 2px;
       color: var(--accent);
@@ -117,6 +117,20 @@
     .join-row {
       display: flex;
       gap: 6px;
+    }
+    input[type="text"].text-input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 600;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 14px;
+      width: 100%;
+      outline: none;
+    }
+    input[type="text"].text-input:focus {
+      border-color: var(--accent);
     }
     input[type="text"].code-input {
       background: var(--bg);
@@ -126,7 +140,7 @@
       letter-spacing: 2px;
       padding: 7px 10px;
       border-radius: 6px;
-      font-size: 15px;
+      font-size: 14px;
       width: 100%;
       outline: none;
     }
@@ -142,7 +156,7 @@
       text-transform: uppercase;
       padding: 7px 10px;
       border-radius: 6px;
-      font-size: 15px;
+      font-size: 14px;
       width: 100%;
       outline: none;
     }
@@ -184,9 +198,15 @@
       font-size: 12px;
       text-align: center;
     }
+    .msg-sender {
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.85;
+      margin-bottom: 3px;
+    }
     .msg-meta {
       font-size: 11px;
-      opacity: 0.75;
+      opacity: 0.7;
       margin-top: 4px;
       font-family: monospace;
     }
@@ -246,6 +266,16 @@
 
   <div class="connect-bar">
     <div class="field">
+      <label><span>Your Display Name</span> <span id="nameStatus" style="color:var(--green)">OK</span></label>
+      <input type="text" id="displayName" class="text-input" maxlength="16" placeholder="Enter your name..." oninput="validateNameUI()" />
+    </div>
+
+    <div class="field">
+      <label><span>4-Letter Cipher Key</span> <span id="keyStatus" style="color:var(--green)">OK</span></label>
+      <input type="text" id="cipherKey" class="key-input" maxlength="4" value="NOVA" oninput="validateKey()" />
+    </div>
+
+    <div class="field">
       <label><span>Your 8-Digit Code</span></label>
       <div class="my-id-box">
         <span id="myCode">--------</span>
@@ -260,16 +290,11 @@
         <button id="connectBtn" onclick="connectToPartner()" disabled>Connect</button>
       </div>
     </div>
-
-    <div class="field">
-      <label><span>Cipher Key</span> <span id="keyStatus" style="color:var(--green)">OK</span></label>
-      <input type="text" id="cipherKey" class="key-input" maxlength="4" value="NOVA" oninput="validateKey()" />
-    </div>
   </div>
 
   <div class="chat-box" id="chatBox">
     <div class="msg system">
-      Share your <strong>8-Digit Code</strong> with the other iPad, or type theirs and tap <strong>Connect</strong>. Match the <strong>Cipher Key</strong> on both devices.
+      Pick a clean <strong>Display Name</strong>, match your <strong>Cipher Key</strong>, and enter your partner's <strong>8-Digit Code</strong> to connect.
     </div>
   </div>
 
@@ -288,8 +313,96 @@
   let helloTimer = null;
   let myCode = '';
   let partnerCode = '';
+  let partnerName = '';
   let isConfirmed = false;
   let rxBuffer = new Uint8Array(0);
+
+  // Encoded blocked root terms (profanity, slurs, explicit/harmful terms) checked after leetspeak normalization
+  const BLOCKED_B64 = [
+    'ZnVjaw==','c2hpdA==','Yml0Y2g=','YXNzaG9sZQ==','YmFzdGFyZA==','Y3VudA==','ZGljaw==','Y29jaw==',
+    'cHVzc3k=','d2hvcmU=','c2x1dA==','bmlnZ2Vy','bmlnZ2E=','ZmFnZ290','ZmFn','cmV0YXJk','a2lrZQ==',
+    'Y2hpbms=','c3BpYw==','d2V0YmFjaw==','dHJhbm55','ZHlrZQ==','cG9ybg==','c2V4','bnVkZQ==',
+    'bnVkZXM=','cmFwZQ==','cmFwaXN0','cGVkbw==','cGVkb3BoaWxl','bmF6aQ==','aGl0bGVy','a2tr',
+    'a2lsbHlvdXJzZWxm','a3lz','c3VpY2lkZQ==','Ym9vYg==','Ym9vYnM=','dGl0cw==','dGl0dGllcw==',
+    'cGVuaXM=','dmFnaW5h','YW5hbA==','Ymxvd2pvYg==','aGFuZGpvYg==','amVya29mZg==','bWFzdHVyYmF0ZQ==',
+    'Y3Vt','aml6eg==','c2VtZW4=','bWlsZg==','aG9ybnk=','b3JnYXNt','Y2xpdA==','dHdpbms=',
+    'ZG91Y2hl','amFja2Fzcw==','ZHVtYmFzcw==','YnVsbHNoaXQ=','bW90aGVyZnVja2Vy','cGlzcw==','d2Fua2Vy'
+  ];
+  const BLOCKED_WORDS = BLOCKED_B64.map(w => atob(w));
+
+  function normalizeForCheck(str) {
+    return str
+      .toLowerCase()
+      .replace(/0/g, 'o')
+      .replace(/[1!|]/g, 'i')
+      .replace(/3/g, 'e')
+      .replace(/[@4]/g, 'a')
+      .replace(/[$5]/g, 's')
+      .replace(/7/g, 't')
+      .replace(/8/g, 'b')
+      .replace(/9/g, 'g')
+      .replace(/[^a-z]/g, '');
+  }
+
+  function isNameAllowed(rawName) {
+    const cleaned = rawName.trim();
+    if (!cleaned) return true; // Empty falls back to default safe name
+    if (cleaned.length < 2 || cleaned.length > 16) return false;
+    if (!/^[a-zA-Z0-9 _-]+$/.test(cleaned)) return false;
+
+    const normalized = normalizeForCheck(cleaned);
+    // Collapse repeated characters (e.g., "fuuuuck" -> "fuck")
+    const collapsed = normalized.replace(/(.)\1{2,}/g, '$1$1');
+    const singleCollapsed = normalized.replace(/(.)\1+/g, '$1');
+
+    for (const bad of BLOCKED_WORDS) {
+      if (
+        normalized.includes(bad) ||
+        collapsed.includes(bad) ||
+        singleCollapsed.includes(bad)
+      ) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function getSafeDisplayName(rawName, fallbackCode) {
+    const fallback = 'User-' + (fallbackCode || myCode || '0000').slice(-4);
+    if (!rawName || typeof rawName !== 'string') return fallback;
+    const trimmed = rawName.trim().replace(/\s+/g, ' ');
+    if (!trimmed || !isNameAllowed(trimmed)) return fallback;
+    return trimmed;
+  }
+
+  function validateNameUI() {
+    const input = document.getElementById('displayName');
+    const status = document.getElementById('nameStatus');
+    const val = input.value;
+
+    if (!val.trim()) {
+      status.innerText = 'Default';
+      status.style.color = 'var(--muted)';
+      return;
+    }
+    if (!/^[a-zA-Z0-9 _-]+$/.test(val)) {
+      status.innerText = 'Letters/Nums only';
+      status.style.color = 'var(--red)';
+      return;
+    }
+    if (!isNameAllowed(val)) {
+      status.innerText = 'Not Allowed';
+      status.style.color = 'var(--red)';
+      return;
+    }
+    if (val.trim().length < 2) {
+      status.innerText = 'Min 2 chars';
+      status.style.color = 'var(--yellow)';
+      return;
+    }
+    status.innerText = 'OK';
+    status.style.color = 'var(--green)';
+  }
 
   function generateEightDigits() {
     const arr = new Uint32Array(1);
@@ -340,11 +453,13 @@
     return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
   }
 
-  function appendMessage(type, text, meta = '') {
+  function appendMessage(type, text, meta = '', senderLabel = '') {
     const chat = document.getElementById('chatBox');
     const div = document.createElement('div');
     div.className = `msg ${type}`;
-    div.innerHTML = `<div>${escapeHtml(text)}</div>${meta ? `<div class="msg-meta">${escapeHtml(meta)}</div>` : ''}`;
+    const senderHtml = senderLabel ? `<div class="msg-sender">${escapeHtml(senderLabel)}</div>` : '';
+    const metaHtml = meta ? `<div class="msg-meta">${escapeHtml(meta)}</div>` : '';
+    div.innerHTML = `${senderHtml}<div>${escapeHtml(text)}</div>${metaHtml}`;
     chat.appendChild(div);
     chat.scrollTop = chat.scrollHeight;
   }
@@ -442,10 +557,12 @@
       const body = packet.slice(idx);
 
       if (type === 0x20) {
-        // CONNACK
         sendSubscribePacket(TOPIC_PREFIX + myCode);
         document.getElementById('connectBtn').disabled = false;
-        setStatus(isConfirmed ? 'connected' : 'ready', isConfirmed ? 'Connected: ' + partnerCode : 'Ready');
+        setStatus(
+          isConfirmed ? 'connected' : 'ready',
+          isConfirmed ? `Connected: ${partnerName}` : 'Ready'
+        );
 
         clearInterval(pingTimer);
         pingTimer = setInterval(() => {
@@ -454,11 +571,10 @@
           }
         }, 25000);
       } else if (type === 0x30) {
-        // PUBLISH
         const topicLen = (body[0] << 8) | body[1];
         let payloadStart = 2 + topicLen;
         const qos = (flags >> 1) & 0x03;
-        if (qos > 0) payloadStart += 2; // Skip Packet Identifier if QoS 1/2
+        if (qos > 0) payloadStart += 2;
         const payloadStr = dec.decode(body.slice(payloadStart));
         handleIncomingPayload(payloadStr);
       }
@@ -472,7 +588,7 @@
     try {
       ws = new WebSocket(BROKER_URL, 'mqtt');
       ws.binaryType = 'arraybuffer';
-    } catch (err) {
+    } catch {
       setStatus('error', 'Blocked');
       return;
     }
@@ -502,43 +618,64 @@
 
     if (data.type === 'HELLO' && /^\d{8}$/.test(data.from)) {
       partnerCode = data.from;
+      partnerName = getSafeDisplayName(data.name, partnerCode);
       document.getElementById('partnerCode').value = partnerCode;
-      confirmConnection(partnerCode);
-      sendPublishPacket(TOPIC_PREFIX + partnerCode, JSON.stringify({ type: 'ACK', from: myCode }));
+      confirmConnection(partnerCode, partnerName);
+
+      const mySafeName = getSafeDisplayName(document.getElementById('displayName').value, myCode);
+      sendPublishPacket(
+        TOPIC_PREFIX + partnerCode,
+        JSON.stringify({ type: 'ACK', from: myCode, name: mySafeName })
+      );
     } else if (data.type === 'ACK' && /^\d{8}$/.test(data.from)) {
       clearInterval(helloTimer);
       partnerCode = data.from;
-      confirmConnection(partnerCode);
+      partnerName = getSafeDisplayName(data.name, partnerCode);
+      confirmConnection(partnerCode, partnerName);
     } else if (data.type === 'MSG' && typeof data.cipher === 'string') {
       clearInterval(helloTimer);
       if (/^\d{8}$/.test(data.from)) {
         partnerCode = data.from;
+        partnerName = getSafeDisplayName(data.name, partnerCode);
         document.getElementById('partnerCode').value = partnerCode;
-        confirmConnection(partnerCode);
+        confirmConnection(partnerCode, partnerName);
       }
       const key = getValidKey();
       const decrypted = vigenereAscii(data.cipher, key, true);
-      appendMessage('received', decrypted, `Decrypted [${key}] • Cipher: ${data.cipher}`);
+      appendMessage(
+        'received',
+        decrypted,
+        `Decrypted [${key}] • Cipher: ${data.cipher}`,
+        `${partnerName} (${partnerCode})`
+      );
     }
   }
 
-  function unlockInput(targetDigits) {
+  function unlockInput(label) {
     const input = document.getElementById('msgInput');
     input.disabled = false;
-    input.placeholder = `Message ${targetDigits}...`;
+    input.placeholder = `Message ${label}...`;
     document.getElementById('sendBtn').disabled = false;
   }
 
-  function confirmConnection(targetDigits) {
+  function confirmConnection(targetDigits, targetName) {
+    const displayLabel = `${targetName} (${targetDigits})`;
     if (!isConfirmed) {
-      appendMessage('system', `Connected to ${targetDigits}.`);
+      appendMessage('system', `Connected to ${displayLabel}.`);
     }
     isConfirmed = true;
-    setStatus('connected', 'Connected: ' + targetDigits);
-    unlockInput(targetDigits);
+    setStatus('connected', `Connected: ${targetName}`);
+    unlockInput(targetName);
   }
 
   function connectToPartner() {
+    const rawName = document.getElementById('displayName').value;
+    if (rawName.trim() && !isNameAllowed(rawName)) {
+      alert('That display name is not allowed. Please choose a respectful name.');
+      document.getElementById('displayName').focus();
+      return;
+    }
+
     const target = document.getElementById('partnerCode').value.trim();
     if (target.length !== 8) {
       alert('Enter a valid 8-digit code.');
@@ -549,15 +686,19 @@
       return;
     }
 
+    const mySafeName = getSafeDisplayName(rawName, myCode);
     partnerCode = target;
+    partnerName = 'User-' + target.slice(-4);
     isConfirmed = false;
     unlockInput(target);
     setStatus('', 'Linking ' + target + '...');
 
-    // Send HELLO immediately and retry every 2s until ACK arrives
     clearInterval(helloTimer);
     const sendHello = () => {
-      sendPublishPacket(TOPIC_PREFIX + partnerCode, JSON.stringify({ type: 'HELLO', from: myCode }));
+      sendPublishPacket(
+        TOPIC_PREFIX + partnerCode,
+        JSON.stringify({ type: 'HELLO', from: myCode, name: mySafeName })
+      );
     };
     sendHello();
     helloTimer = setInterval(sendHello, 2000);
@@ -565,18 +706,26 @@
   }
 
   function sendMessage() {
+    const rawName = document.getElementById('displayName').value;
+    if (rawName.trim() && !isNameAllowed(rawName)) {
+      alert('That display name is not allowed. Please choose a respectful name.');
+      document.getElementById('displayName').focus();
+      return;
+    }
+
     const input = document.getElementById('msgInput');
     const raw = input.value.replace(/[^\x20-\x7E]/g, '').trim();
     if (!raw || !partnerCode || !ws || ws.readyState !== WebSocket.OPEN) return;
 
+    const mySafeName = getSafeDisplayName(rawName, myCode);
     const key = getValidKey();
     const encrypted = vigenereAscii(raw, key, false);
     sendPublishPacket(
       TOPIC_PREFIX + partnerCode,
-      JSON.stringify({ type: 'MSG', from: myCode, cipher: encrypted })
+      JSON.stringify({ type: 'MSG', from: myCode, name: mySafeName, cipher: encrypted })
     );
 
-    appendMessage('sent', raw, `Encrypted [${key}]: ${encrypted}`);
+    appendMessage('sent', raw, `Encrypted [${key}]: ${encrypted}`, `${mySafeName} (You)`);
     input.value = '';
   }
 
@@ -590,6 +739,7 @@
   window.addEventListener('load', () => {
     myCode = generateEightDigits();
     document.getElementById('myCode').innerText = myCode;
+    validateNameUI();
     connectBroker();
   });
 </script>

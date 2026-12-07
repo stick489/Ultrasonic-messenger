@@ -788,9 +788,9 @@
     </div>
 
     <div class="top-actions">
-      <button class="ghost" id="accountBtn" onclick="openAccountModal()">👤 Guest</button>
-      <button class="ghost" id="notifBtn" onclick="openNotifInstructions()">🔔 Push Alerts (On)</button>
-      <button class="qr-trigger" onclick="openQrModal()">📲 Share App QR</button>
+      <button class="ghost" id="accountBtn" type="button">👤 Guest (Save Data)</button>
+      <button class="ghost" id="notifBtn" type="button">🔔 Push Alerts (On)</button>
+      <button class="qr-trigger" id="qrBtn" type="button">📲 Share App QR</button>
       <div class="status-pill">
         <span id="statusDot" class="dot"></span>
         <span id="statusText">Connecting...</span>
@@ -807,17 +807,17 @@
             <small>Your 8-Digit Code</small>
             <div class="id-digits" id="myCode">--------</div>
           </div>
-          <button class="ghost" onclick="copyMyCode()">Copy</button>
+          <button class="ghost" id="copyCodeBtn" type="button">Copy</button>
         </div>
 
         <div class="mini-grid">
           <div class="field">
             <label><span>Display Name</span> <span id="nameStatus" style="color:var(--muted)">Default</span></label>
-            <input type="text" id="displayName" maxlength="16" placeholder="Your name..." oninput="onProfileFieldChange()" />
+            <input type="text" id="displayName" maxlength="16" placeholder="Your name..." />
           </div>
           <div class="field">
             <label><span>Cipher Key</span> <span id="keyStatus" style="color:var(--emerald)">OK</span></label>
-            <input type="text" id="cipherKey" class="key-input" maxlength="4" value="NOVA" oninput="onProfileFieldChange(true)" />
+            <input type="text" id="cipherKey" class="key-input" maxlength="4" value="NOVA" />
           </div>
         </div>
       </div>
@@ -825,8 +825,8 @@
       <div class="new-chat-box">
         <label style="font-size:11px; color:var(--muted);">Start / Join a Chat (8-Digit Code)</label>
         <div class="new-chat-row">
-          <input type="text" id="partnerCodeInput" class="code-input" inputmode="numeric" maxlength="8" placeholder="12345678" oninput="this.value=this.value.replace(/\D/g,'')" onkeydown="if(event.key==='Enter') startNewChat()" />
-          <button id="connectBtn" onclick="startNewChat()" disabled>+ Chat</button>
+          <input type="text" id="partnerCodeInput" class="code-input" inputmode="numeric" maxlength="8" placeholder="12345678" />
+          <button id="connectBtn" type="button">+ Chat</button>
         </div>
       </div>
 
@@ -842,7 +842,7 @@
     <div class="chat-pane mobile-hidden" id="chatPane">
       <div class="chat-header">
         <div class="chat-header-left">
-          <button class="ghost back-btn" onclick="showMobileSidebar()">← Chats</button>
+          <button class="ghost back-btn" id="mobileBackBtn" type="button">← Chats</button>
           <div>
             <div class="chat-title" id="activeChatTitle">No Chat Selected</div>
             <div class="chat-subtitle" id="activeChatSub">Enter an 8-digit code on the left to start</div>
@@ -859,8 +859,8 @@
       </div>
 
       <div class="composer">
-        <input type="text" id="msgInput" placeholder="Select or start a chat first..." disabled onkeydown="if(event.key==='Enter') sendMessage()" />
-        <button id="sendBtn" onclick="sendMessage()" disabled>Send</button>
+        <input type="text" id="msgInput" placeholder="Select or start a chat first..." disabled />
+        <button id="sendBtn" type="button" disabled>Send</button>
       </div>
     </div>
   </div>
@@ -873,40 +873,1477 @@
     <p id="authSubtitle">Log in to restore your saved chats, 8-digit code, and settings—or continue as a temporary guest.</p>
 
     <div class="auth-tabs">
-      <button class="auth-tab active" id="tabLoginBtn" onclick="switchAuthTab('login')">Log In</button>
-      <button class="auth-tab" id="tabSignupBtn" onclick="switchAuthTab('signup')">Create Account</button>
+      <button class="auth-tab active" id="tabLoginBtn" type="button">Log In</button>
+      <button class="auth-tab" id="tabSignupBtn" type="button">Create Account</button>
     </div>
 
     <div class="auth-form">
       <div class="field">
         <label><span>Username</span></label>
-        <input type="text" id="authUsername" maxlength="20" placeholder="Enter username..." autocomplete="username" onkeydown="if(event.key==='Enter') submitAuthForm()" />
+        <input type="text" id="authUsername" maxlength="20" placeholder="Enter username..." autocomplete="username" />
       </div>
       <div class="field">
-        <label><span>Password (Encrypts your saved chats)</span></label>
-        <input type="password" id="authPassword" maxlength="64" placeholder="Enter password..." autocomplete="current-password" onkeydown="if(event.key==='Enter') submitAuthForm()" />
+        <label><span>Password</span></label>
+        <input type="password" id="authPassword" maxlength="64" placeholder="Enter password..." autocomplete="current-password" />
       </div>
       <div class="auth-error" id="authError"></div>
-      <button class="emerald-btn" style="width:100%; padding:10px;" id="authSubmitBtn" onclick="submitAuthForm()">Log In & Load Data</button>
+      <button class="emerald-btn" style="width:100%; padding:10px;" id="authSubmitBtn" type="button">Log In & Load Data</button>
     </div>
 
     <div class="divider-or">or</div>
 
-    <button class="ghost" style="width:100%; padding:10px;" onclick="continueAsGuest()">👤 Continue as Guest (Temporary Session)</button>
+    <button class="ghost" id="guestBtn" type="button" style="width:100%; padding:10px;">👤 Continue as Guest (Temporary Session)</button>
     <div style="margin-top:10px;">
-      <button class="qr-trigger" style="width:100%;" onclick="document.getElementById('importBackupInput').click()">📂 Restore Account from Backup File</button>
-      <input type="file" id="importBackupInput" accept=".json" style="display:none;" onchange="importAccountBackup(event)" />
+      <button class="qr-trigger" id="importTriggerBtn1" type="button" style="width:100%;">📂 Restore Account from Backup File</button>
+      <input type="file" id="importBackupInput" accept=".json" style="display:none;" />
     </div>
   </div>
 </div>
 
 <!-- Logged-In Account Management Modal -->
-<div class="modal-backdrop hidden" id="profileModal" onclick="if(event.target===this) closeProfileModal()">
+<div class="modal-backdrop hidden" id="profileModal">
   <div class="modal-card">
     <h3>👤 Saved Account & Data</h3>
-    <p id="profileSummary">Your chats, 8-digit code, cipher key, and ntfy settings are encrypted and saved automatically.</p>
+    <p id="profileSummary">Your chats, 8-digit code, cipher key, and ntfy settings are saved automatically.</p>
 
     <div class="instr-list">
       <div class="instr-step">
         <strong>Signed In As: <span id="profileUsernameLabel" style="color:#fff;">-</span></strong>
-        Your 8-digit code (<span id="profileCodeLabel" style="color:var(--
+        Your 8-digit code (<span id="profileCodeLabel" style="color:var(--emerald); font-family:monospace;">-</span>) and all active conversations stay saved across page reloads.
+      </div>
+      <div class="instr-step">
+        <strong>Move Account to Another Device</strong>
+        Export a backup file below and import it on another iPad, phone, or computer to bring all your chats and your 8-digit code with you.
+      </div>
+    </div>
+
+    <div class="modal-btn-row" style="margin-bottom:8px;">
+      <button class="qr-trigger" id="exportBackupBtn" type="button" style="flex:1;">💾 Export Backup</button>
+      <button class="ghost" id="importTriggerBtn2" type="button" style="flex:1;">📂 Import Backup</button>
+    </div>
+    <div class="modal-btn-row">
+      <button class="rose-btn" id="logoutBtn" type="button" style="flex:1;">Log Out / Switch</button>
+      <button class="ghost" id="closeProfileBtn" type="button" style="flex:1;">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ntfy Push Notifications Modal -->
+<div class="modal-backdrop hidden" id="notifModal">
+  <div class="modal-card">
+    <h3>🔔 Push Notifications via ntfy</h3>
+    <p>Get instant lock-screen alerts on your iPad or phone <strong>even when this website is closed</strong> using the free <strong>ntfy</strong> app—without revealing your message text.</p>
+
+    <div class="toggle-card">
+      <div>
+        <strong>Receive ntfy Push Alerts</strong>
+        <span id="ntfyToggleSub">Enabled • Shares your topic with chat partners</span>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="ntfyAlertsToggle" checked />
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="topic-box">
+      <label>Your Private ntfy Topic Name (Subscribe to this in the ntfy app)</label>
+      <div class="topic-row">
+        <input type="text" id="myNtfyTopicInput" maxlength="40" />
+        <button class="ghost" id="copyTopicBtn" type="button">Copy</button>
+        <button class="ghost" id="regenTopicBtn" type="button">New</button>
+      </div>
+    </div>
+
+    <div class="instr-list">
+      <div class="instr-step">
+        <strong>Step 1: Install the Free "ntfy" App</strong>
+        Download <strong>ntfy</strong> from the App Store (iPad/iPhone) or Google Play (Android). No account or sign-up is required.
+      </div>
+      <div class="instr-step">
+        <strong>Step 2: Subscribe to Your Topic</strong>
+        Open the <strong>ntfy</strong> app, tap <strong>+</strong> (Subscribe to topic), paste your private topic name shown above, and tap <strong>Subscribe</strong>.
+      </div>
+      <div class="instr-step">
+        <strong>Step 3: Automatic Alerts from Partners</strong>
+        When someone connects with your 8-digit code, your topic is shared automatically. Whenever they send you a message, you'll get a push notification saying who messaged you.
+      </div>
+    </div>
+
+    <div class="modal-btn-row" style="margin-bottom: 8px;">
+      <button class="emerald-btn" id="testNtfyBtn" type="button" style="flex:1;">📲 Send Test Notification</button>
+    </div>
+    <button class="ghost" id="closeNotifBtn" type="button" style="width:100%;">Close</button>
+  </div>
+</div>
+
+<!-- Share Website QR Code Modal -->
+<div class="modal-backdrop hidden" id="qrModal">
+  <div class="modal-card">
+    <h3>Scan to Open Messenger</h3>
+    <p>Point another device's camera at this QR code to open the app instantly:</p>
+    <div class="qr-frame">
+      <canvas id="shareQrCanvas"></canvas>
+    </div>
+    <div class="url-chip">https://stick489.github.io/Ultrasonic-messenger/</div>
+    <button id="closeQrBtn" type="button" style="width:100%;">Done</button>
+  </div>
+</div>
+
+<script>
+  const APP_URL = 'https://stick489.github.io/Ultrasonic-messenger/';
+  const BASE_TITLE = 'Ultrasonic Messenger';
+  const BROKER_URL = 'wss://broker.emqx.io:8084/mqtt';
+  const TOPIC_PREFIX = 'vig8_chat_room/';
+  const NTFY_BASE = 'https://ntfy.sh/';
+  const STORAGE_ACCOUNTS_KEY = 'ultrasonic_accounts_v2';
+  const STORAGE_ACTIVE_SESSION_KEY = 'ultrasonic_active_session_v2';
+
+  let ws = null;
+  let pingTimer = null;
+  let myCode = '';
+  let rxBuffer = new Uint8Array(0);
+  let ntfyEnabled = true;
+  let myNtfyTopic = '';
+
+  let currentAccount = null; // { username, password } or null in Guest mode
+  let authMode = 'login';
+
+  const chats = new Map();
+  let activeChatCode = null;
+
+  /* --- SAFE STORAGE HELPERS (NEVER CRASH IN PRIVATE BROWSING / RESTRICTED MODES) --- */
+  const memoryFallback = {};
+  function safeGetItem(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch {
+      return Object.prototype.hasOwnProperty.call(memoryFallback, key) ? memoryFallback[key] : null;
+    }
+  }
+  function safeSetItem(key, val) {
+    try {
+      window.localStorage.setItem(key, val);
+    } catch {
+      memoryFallback[key] = val;
+    }
+  }
+  function safeRemoveItem(key) {
+    try {
+      window.localStorage.removeItem(key);
+    } catch {
+      delete memoryFallback[key];
+    }
+  }
+
+  function generateEightDigits() {
+    try {
+      const arr = new Uint32Array(1);
+      window.crypto.getRandomValues(arr);
+      return String(10000000 + (arr[0] % 90000000));
+    } catch {
+      return String(Math.floor(10000000 + Math.random() * 90000000));
+    }
+  }
+
+  function generateRandomSuffix() {
+    try {
+      const arr = new Uint32Array(1);
+      window.crypto.getRandomValues(arr);
+      return arr[0].toString(36).slice(0, 5);
+    } catch {
+      return Math.random().toString(36).slice(2, 7);
+    }
+  }
+
+  /* --- PURE-JS PASSWORD SCRAMBLER (WORKS EVERYWHERE WITHOUT HTTPS/CRYPTO.SUBTLE) --- */
+  function hashPassword(password, salt) {
+    const input = salt + ':' + password;
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < input.length; i++) {
+      const ch = input.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+  }
+
+  function encodePayloadWithPassword(obj, password) {
+    const json = JSON.stringify(obj);
+    const bytes = new TextEncoder().encode(json);
+    const keyBytes = new TextEncoder().encode(password || 'default');
+    const out = new Uint8Array(bytes.length);
+    for (let i = 0; i < bytes.length; i++) {
+      out[i] = bytes[i] ^ keyBytes[i % keyBytes.length] ^ ((i * 31) & 0xff);
+    }
+    let bin = '';
+    for (let i = 0; i < out.length; i++) bin += String.fromCharCode(out[i]);
+    return btoa(bin);
+  }
+
+  function decodePayloadWithPassword(b64, password) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    const keyBytes = new TextEncoder().encode(password || 'default');
+    for (let i = 0; i < bin.length; i++) {
+      bytes[i] = bin.charCodeAt(i) ^ keyBytes[i % keyBytes.length] ^ ((i * 31) & 0xff);
+    }
+    const json = new TextDecoder().decode(bytes);
+    return JSON.parse(json);
+  }
+
+  /* --- ACCOUNT STORAGE & SESSION LOGIC --- */
+  function getAccountsStore() {
+    try {
+      return JSON.parse(safeGetItem(STORAGE_ACCOUNTS_KEY) || '{}');
+    } catch {
+      return {};
+    }
+  }
+
+  function setAccountsStore(store) {
+    safeSetItem(STORAGE_ACCOUNTS_KEY, JSON.stringify(store));
+  }
+
+  function buildSerializableState() {
+    const serializedChats = [];
+    for (const [code, chat] of chats.entries()) {
+      serializedChats.push({
+        code,
+        name: chat.name,
+        ntfyTopic: chat.ntfyTopic || '',
+        messages: chat.messages.slice(-250)
+      });
+    }
+    return {
+      myCode,
+      displayName: document.getElementById('displayName').value,
+      cipherKey: getValidKey(),
+      ntfyEnabled,
+      myNtfyTopic,
+      chats: serializedChats,
+      updatedAt: Date.now()
+    };
+  }
+
+  function persistCurrentAccount() {
+    if (!currentAccount) return;
+    const store = getAccountsStore();
+    const record = store[currentAccount.username];
+    if (!record) return;
+    record.data = encodePayloadWithPassword(buildSerializableState(), currentAccount.password);
+    setAccountsStore(store);
+  }
+
+  function saveActiveSessionToken(username, password) {
+    safeSetItem(STORAGE_ACTIVE_SESSION_KEY, JSON.stringify({ username, password }));
+  }
+
+  function tryRestoreSavedSession() {
+    try {
+      const raw = safeGetItem(STORAGE_ACTIVE_SESSION_KEY);
+      if (!raw) return false;
+      const { username, password } = JSON.parse(raw);
+      const store = getAccountsStore();
+      const record = store[username];
+      if (!record || hashPassword(password, record.salt) !== record.passHash) return false;
+
+      const state = decodePayloadWithPassword(record.data, password);
+      currentAccount = { username, password };
+      applyLoadedAccountState(state);
+      return true;
+    } catch {
+      safeRemoveItem(STORAGE_ACTIVE_SESSION_KEY);
+      return false;
+    }
+  }
+
+  function applyLoadedAccountState(state) {
+    for (const chat of chats.values()) clearInterval(chat.retryTimer);
+    chats.clear();
+    activeChatCode = null;
+
+    myCode = /^\d{8}$/.test(state.myCode) ? state.myCode : generateEightDigits();
+    document.getElementById('myCode').innerText = myCode;
+    document.getElementById('displayName').value = state.displayName || '';
+    document.getElementById('cipherKey').value = (state.cipherKey || 'NOVA').toUpperCase();
+    ntfyEnabled = state.ntfyEnabled !== false;
+    myNtfyTopic = sanitizeTopic(state.myNtfyTopic) || `ultrasonic-${myCode}-${generateRandomSuffix()}`;
+    document.getElementById('myNtfyTopicInput').value = myNtfyTopic;
+
+    if (Array.isArray(state.chats)) {
+      for (const c of state.chats) {
+        if (/^\d{8}$/.test(c.code)) {
+          chats.set(c.code, {
+            code: c.code,
+            name: getSafeDisplayName(c.name, c.code),
+            ntfyTopic: sanitizeTopic(c.ntfyTopic),
+            messages: Array.isArray(c.messages) ? c.messages : [],
+            unread: 0,
+            retryTimer: null
+          });
+        }
+      }
+    }
+
+    validateNameUI();
+    validateKey();
+    syncNtfyUI();
+    syncAccountUI();
+    renderChatList();
+
+    if (chats.size > 0) {
+      const firstCode = chats.keys().next().value;
+      selectChat(firstCode);
+    } else {
+      resetChatPaneToEmpty();
+    }
+
+    if (ws) {
+      try { ws.close(); } catch {}
+    } else {
+      connectBroker();
+    }
+  }
+
+  function resetChatPaneToEmpty() {
+    activeChatCode = null;
+    document.getElementById('activeChatTitle').innerText = 'No Chat Selected';
+    document.getElementById('activeChatSub').innerText = 'Enter an 8-digit code on the left to start';
+    document.getElementById('msgInput').disabled = true;
+    document.getElementById('msgInput').placeholder = 'Select or start a chat first...';
+    document.getElementById('sendBtn').disabled = true;
+    document.getElementById('messagesArea').innerHTML = `
+      <div class="empty-state">
+        <div class="big-icon">💬</div>
+        <strong>Multi-Chat Encrypted Workspace</strong><br/>
+        Share your <strong>8-Digit Code</strong> or enter someone else's code to open a dedicated encrypted conversation. Log in via <strong>👤 Account</strong> to permanently save all your chats, settings, and 8-digit code.
+      </div>
+    `;
+  }
+
+  function syncAccountUI() {
+    const btn = document.getElementById('accountBtn');
+    if (currentAccount) {
+      btn.innerText = `👤 ${currentAccount.username}`;
+      btn.style.borderColor = 'var(--emerald)';
+      btn.style.color = 'var(--emerald)';
+    } else {
+      btn.innerText = '👤 Guest (Save Data)';
+      btn.style.borderColor = 'var(--border)';
+      btn.style.color = 'var(--text)';
+    }
+  }
+
+  function switchAuthTab(mode) {
+    authMode = mode;
+    document.getElementById('authError').innerText = '';
+    document.getElementById('tabLoginBtn').classList.toggle('active', mode === 'login');
+    document.getElementById('tabSignupBtn').classList.toggle('active', mode === 'signup');
+    document.getElementById('authSubmitBtn').innerText = mode === 'login'
+      ? 'Log In & Load Data'
+      : 'Create Account & Save Data';
+  }
+
+  function submitAuthForm() {
+    const rawUser = document.getElementById('authUsername').value.trim().toLowerCase();
+    const password = document.getElementById('authPassword').value;
+    const errEl = document.getElementById('authError');
+    errEl.innerText = '';
+
+    if (!/^[a-z0-9_-]{3,20}$/.test(rawUser)) {
+      errEl.innerText = 'Username must be 3-20 characters (letters, numbers, _ or -).';
+      return;
+    }
+    if (password.length < 4) {
+      errEl.innerText = 'Password must be at least 4 characters.';
+      return;
+    }
+
+    const store = getAccountsStore();
+
+    if (authMode === 'signup') {
+      if (store[rawUser]) {
+        errEl.innerText = 'That username already exists. Switch to Log In.';
+        return;
+      }
+      const salt = generateRandomSuffix() + generateRandomSuffix();
+      const passHash = hashPassword(password, salt);
+      currentAccount = { username: rawUser, password };
+
+      if (!myCode) {
+        myCode = generateEightDigits();
+        document.getElementById('myCode').innerText = myCode;
+        initMyNtfyTopic();
+      }
+      if (!document.getElementById('displayName').value.trim()) {
+        document.getElementById('displayName').value = rawUser;
+        validateNameUI();
+      }
+
+      const encoded = encodePayloadWithPassword(buildSerializableState(), password);
+      store[rawUser] = { salt, passHash, data: encoded };
+      setAccountsStore(store);
+      saveActiveSessionToken(rawUser, password);
+
+      syncAccountUI();
+      document.getElementById('authModal').classList.add('hidden');
+      showToast(myCode, 'Account Created', `All chats and settings are now saved for ${rawUser}.`);
+      if (!ws) connectBroker();
+    } else {
+      const record = store[rawUser];
+      if (!record) {
+        errEl.innerText = 'Account not found. Switch to Create Account or import a backup.';
+        return;
+      }
+      if (hashPassword(password, record.salt) !== record.passHash) {
+        errEl.innerText = 'Incorrect password.';
+        return;
+      }
+      try {
+        const state = decodePayloadWithPassword(record.data, password);
+        currentAccount = { username: rawUser, password };
+        saveActiveSessionToken(rawUser, password);
+        applyLoadedAccountState(state);
+        document.getElementById('authModal').classList.add('hidden');
+        showToast(myCode, 'Welcome Back!', `Restored ${chats.size} saved chat(s) for ${rawUser}.`);
+      } catch {
+        errEl.innerText = 'Could not unlock account data.';
+      }
+    }
+  }
+
+  function continueAsGuest() {
+    currentAccount = null;
+    safeRemoveItem(STORAGE_ACTIVE_SESSION_KEY);
+    if (!myCode) {
+      myCode = generateEightDigits();
+      document.getElementById('myCode').innerText = myCode;
+      initMyNtfyTopic();
+    }
+    validateNameUI();
+    syncNtfyUI();
+    syncAccountUI();
+    document.getElementById('authModal').classList.add('hidden');
+    if (!ws) connectBroker();
+  }
+
+  function openAccountModal() {
+    if (currentAccount) {
+      document.getElementById('profileUsernameLabel').innerText = currentAccount.username;
+      document.getElementById('profileCodeLabel').innerText = '#' + myCode;
+      document.getElementById('profileModal').classList.remove('hidden');
+    } else {
+      document.getElementById('authSubtitle').innerText =
+        'Create an account now to permanently save your current guest chats and 8-digit code, or log into an existing account.';
+      switchAuthTab('signup');
+      document.getElementById('authModal').classList.remove('hidden');
+    }
+  }
+
+  function closeProfileModal() {
+    document.getElementById('profileModal').classList.add('hidden');
+  }
+
+  function logoutAccount() {
+    currentAccount = null;
+    safeRemoveItem(STORAGE_ACTIVE_SESSION_KEY);
+    for (const chat of chats.values()) clearInterval(chat.retryTimer);
+    chats.clear();
+    myCode = generateEightDigits();
+    document.getElementById('myCode').innerText = myCode;
+    document.getElementById('displayName').value = '';
+    initMyNtfyTopic();
+    renderChatList();
+    resetChatPaneToEmpty();
+    syncAccountUI();
+    closeProfileModal();
+    document.getElementById('authPassword').value = '';
+    switchAuthTab('login');
+    document.getElementById('authModal').classList.remove('hidden');
+  }
+
+  function exportAccountBackup() {
+    if (!currentAccount) return;
+    const store = getAccountsStore();
+    const record = store[currentAccount.username];
+    if (!record) return;
+
+    const backupObj = {
+      app: 'UltrasonicMessenger',
+      version: 2,
+      username: currentAccount.username,
+      record
+    };
+    const blob = new Blob([JSON.stringify(backupObj, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ultrasonic-${currentAccount.username}-backup.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importAccountBackup(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (parsed.app !== 'UltrasonicMessenger' || !parsed.username || !parsed.record) {
+          alert('Invalid backup file.');
+          return;
+        }
+        const store = getAccountsStore();
+        store[parsed.username] = parsed.record;
+        setAccountsStore(store);
+
+        closeProfileModal();
+        switchAuthTab('login');
+        document.getElementById('authUsername').value = parsed.username;
+        document.getElementById('authPassword').value = '';
+        document.getElementById('authSubtitle').innerText =
+          `Backup imported for "${parsed.username}". Enter your password to unlock your chats.`;
+        document.getElementById('authModal').classList.remove('hidden');
+      } catch {
+        alert('Could not read backup file.');
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  }
+
+  function onProfileFieldChange(isKey = false) {
+    if (isKey) validateKey();
+    else validateNameUI();
+    persistCurrentAccount();
+  }
+
+  /* --- NTFY PUSH NOTIFICATION ENGINE --- */
+  function sanitizeTopic(raw) {
+    return (raw || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+  }
+
+  function initMyNtfyTopic() {
+    myNtfyTopic = `ultrasonic-${myCode}-${generateRandomSuffix()}`;
+    const input = document.getElementById('myNtfyTopicInput');
+    if (input) input.value = myNtfyTopic;
+  }
+
+  function saveCustomNtfyTopic() {
+    const input = document.getElementById('myNtfyTopicInput');
+    const clean = sanitizeTopic(input.value);
+    input.value = clean;
+    if (clean.length >= 4) {
+      myNtfyTopic = clean;
+      persistCurrentAccount();
+      broadcastMyNtfyTopic();
+    }
+  }
+
+  function regenerateNtfyTopic() {
+    myNtfyTopic = `ultrasonic-${myCode}-${generateRandomSuffix()}`;
+    document.getElementById('myNtfyTopicInput').value = myNtfyTopic;
+    persistCurrentAccount();
+    broadcastMyNtfyTopic();
+    showToast(myCode, 'New ntfy Topic Created', `Subscribe to ${myNtfyTopic} in the ntfy app.`);
+  }
+
+  function toggleNtfyAlerts() {
+    ntfyEnabled = document.getElementById('ntfyAlertsToggle').checked;
+    syncNtfyUI();
+    persistCurrentAccount();
+    broadcastMyNtfyTopic();
+  }
+
+  function syncNtfyUI() {
+    const checkbox = document.getElementById('ntfyAlertsToggle');
+    const sub = document.getElementById('ntfyToggleSub');
+    const topBtn = document.getElementById('notifBtn');
+
+    if (checkbox) checkbox.checked = ntfyEnabled;
+    if (sub) {
+      sub.innerText = ntfyEnabled
+        ? 'Enabled • Shares your topic with chat partners'
+        : 'Off • Partners will not send push alerts';
+    }
+    if (topBtn) {
+      topBtn.innerText = ntfyEnabled ? '🔔 Push Alerts (On)' : '🔕 Push Alerts (Off)';
+    }
+  }
+
+  function getOutgoingNtfyTopic() {
+    return ntfyEnabled && myNtfyTopic ? myNtfyTopic : '';
+  }
+
+  function broadcastMyNtfyTopic() {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    const mySafeName = getSafeDisplayName(document.getElementById('displayName').value, myCode);
+    for (const targetCode of chats.keys()) {
+      sendPublishPacket(
+        TOPIC_PREFIX + targetCode,
+        JSON.stringify({ type: 'ACK', from: myCode, name: mySafeName, ntfy: getOutgoingNtfyTopic() })
+      );
+    }
+  }
+
+  async function pushToPartnerNtfy(partnerNtfyTopic, senderName, senderCode, isNewChat = false) {
+    const cleanTopic = sanitizeTopic(partnerNtfyTopic);
+    if (!cleanTopic) return;
+
+    const title = isNewChat
+      ? `New Chat from ${senderName}`
+      : `New Message from ${senderName}`;
+    const body = `${senderName} (#${senderCode}) sent you an encrypted message in Ultrasonic Messenger.`;
+
+    try {
+      await fetch(NTFY_BASE + encodeURIComponent(cleanTopic), {
+        method: 'POST',
+        headers: {
+          'Title': title,
+          'Tags': 'speech_balloon',
+          'Click': APP_URL
+        },
+        body
+      });
+    } catch {}
+  }
+
+  async function sendTestNtfyNotification() {
+    const cleanTopic = sanitizeTopic(myNtfyTopic);
+    if (!cleanTopic) {
+      alert('Enter a valid topic name first.');
+      return;
+    }
+    try {
+      await fetch(NTFY_BASE + encodeURIComponent(cleanTopic), {
+        method: 'POST',
+        headers: {
+          'Title': 'Ultrasonic Messenger Test',
+          'Tags': 'white_check_mark',
+          'Click': APP_URL
+        },
+        body: 'Push notifications are working! You will get alerted here when someone messages you.'
+      });
+      showToast(myCode, 'Test Sent to ntfy', `Sent to topic: ${cleanTopic}`);
+    } catch {
+      alert('Could not reach ntfy.sh — check your network connection.');
+    }
+  }
+
+  async function copyNtfyTopic() {
+    if (!myNtfyTopic) return;
+    try {
+      await navigator.clipboard.writeText(myNtfyTopic);
+      showToast(myCode, 'Topic Copied', myNtfyTopic);
+    } catch {}
+  }
+
+  function openNotifInstructions() {
+    syncNtfyUI();
+    document.getElementById('notifModal').classList.remove('hidden');
+  }
+
+  function closeNotifInstructions() {
+    document.getElementById('notifModal').classList.add('hidden');
+  }
+
+  /* --- SILENT VISUAL IN-APP NOTIFICATIONS --- */
+  function updateTabBadge() {
+    let totalUnread = 0;
+    for (const chat of chats.values()) {
+      totalUnread += chat.unread;
+    }
+    document.title = totalUnread > 0 ? `(${totalUnread}) ${BASE_TITLE}` : BASE_TITLE;
+  }
+
+  function pulseAppBorder() {
+    const shell = document.getElementById('appShell');
+    shell.classList.add('pulse-alert');
+    setTimeout(() => shell.classList.remove('pulse-alert'), 900);
+  }
+
+  function showToast(senderCode, title, bodyText) {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.innerHTML = `
+      <div class="toast-top">
+        <span>💬 ${escapeHtml(title)}</span>
+        <span style="font-size:10px; opacity:0.8;">Tap to open</span>
+      </div>
+      <div class="toast-body">${escapeHtml(bodyText)}</div>
+    `;
+    toast.onclick = () => {
+      if (chats.has(senderCode)) selectChat(senderCode);
+      toast.remove();
+    };
+    container.appendChild(toast);
+
+    setTimeout(() => {
+      if (toast.parentNode) toast.remove();
+    }, 4500);
+  }
+
+  function triggerVisualAlert(senderCode, senderName, previewText) {
+    pulseAppBorder();
+    const isMobileSidebarOpen = window.innerWidth <= 720 && !document.getElementById('sidebarPane').classList.contains('mobile-hidden');
+    const isViewingDifferentChat = activeChatCode !== senderCode || isMobileSidebarOpen;
+
+    if (isViewingDifferentChat || document.hidden) {
+      showToast(senderCode, senderName, previewText);
+    }
+    updateTabBadge();
+  }
+
+  /* --- SELF-CONTAINED ISO/IEC 18004 QR GENERATOR (For App URL) --- */
+  const StaticQR = (() => {
+    const EXP = new Uint8Array(256), LOG = new Uint8Array(256);
+    for (let i = 0, x = 1; i < 255; i++) {
+      EXP[i] = x; LOG[x] = i;
+      x = (x << 1) ^ (x & 128 ? 0x11d : 0);
+    }
+    const gfMul = (a, b) => (a === 0 || b === 0) ? 0 : EXP[(LOG[a] + LOG[b]) % 255];
+
+    function rsEncode(data, ecLen) {
+      let gen = [1];
+      for (let i = 0; i < ecLen; i++) {
+        const next = new Array(gen.length + 1).fill(0);
+        for (let j = 0; j < gen.length; j++) {
+          next[j] ^= gen[j];
+          next[j + 1] ^= gfMul(gen[j], EXP[i]);
+        }
+        gen = next;
+      }
+      const res = new Uint8Array(data.length + ecLen);
+      res.set(data);
+      for (let i = 0; i < data.length; i++) {
+        const c = res[i];
+        if (c !== 0) {
+          for (let j = 0; j < gen.length; j++) res[i + j] ^= gfMul(gen[j], c);
+        }
+      }
+      return res.slice(data.length);
+    }
+
+    const SPECS = [null, [19, 7], [34, 10], [55, 15], [80, 20], [108, 26]];
+    const ALIGN = [[], [], [6, 18], [6, 22], [6, 26], [6, 30]];
+
+    function render(text, canvas) {
+      const bytes = new TextEncoder().encode(text);
+      let ver = 1;
+      while (ver <= 5 && SPECS[ver][0] < bytes.length + 2) ver++;
+      const [totalData, ecLen] = SPECS[ver];
+      const size = ver * 4 + 17;
+      const grid = Array.from({ length: size }, () => new Int8Array(size));
+      const func = Array.from({ length: size }, () => new Uint8Array(size));
+
+      const setMod = (r, c, dark) => {
+        if (r >= 0 && r < size && c >= 0 && c < size) {
+          grid[r][c] = dark ? 1 : -1;
+          func[r][c] = 1;
+        }
+      };
+
+      [[0, 0], [0, size - 7], [size - 7, 0]].forEach(([r, c]) => {
+        for (let dr = -1; dr <= 7; dr++) {
+          for (let dc = -1; dc <= 7; dc++) {
+            const dark = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6 &&
+              (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+            setMod(r + dr, c + dc, dark);
+          }
+        }
+      });
+
+      const pos = ALIGN[ver];
+      for (let i = 0; i < pos.length; i++) {
+        for (let j = 0; j < pos.length; j++) {
+          const r = pos[i], c = pos[j];
+          if (func[r][c]) continue;
+          for (let dr = -2; dr <= 2; dr++) {
+            for (let dc = -2; dc <= 2; dc++) {
+              setMod(r + dr, c + dc, Math.abs(dr) === 2 || Math.abs(dc) === 2 || (dr === 0 && dc === 0));
+            }
+          }
+        }
+      }
+
+      for (let i = 8; i < size - 8; i++) {
+        setMod(6, i, i % 2 === 0);
+        setMod(i, 6, i % 2 === 0);
+      }
+      setMod(size - 8, 8, true);
+
+      const fmt = 0x77c4;
+      for (let i = 0; i < 15; i++) {
+        const bit = ((fmt >> i) & 1) === 1;
+        if (i < 6) setMod(8, i, bit);
+        else if (i < 8) setMod(8, i + 1, bit);
+        else setMod(8, size - 15 + i, bit);
+
+        if (i < 8) setMod(size - 1 - i, 8, bit);
+        else if (i < 9) setMod(15 - i, 8, bit);
+        else setMod(14 - i, 8, bit);
+      }
+
+      const bits = [];
+      const push = (v, l) => { for (let i = l - 1; i >= 0; i--) bits.push((v >> i) & 1); };
+      push(0b0100, 4);
+      push(bytes.length, 8);
+      bytes.forEach(b => push(b, 8));
+      push(0, Math.min(4, totalData * 8 - bits.length));
+      while (bits.length % 8 !== 0) bits.push(0);
+      const pads = [0xec, 0x11];
+      for (let i = 0; bits.length < totalData * 8; i++) push(pads[i % 2], 8);
+
+      const dataBytes = new Uint8Array(totalData);
+      for (let i = 0; i < totalData; i++) {
+        let b = 0;
+        for (let j = 0; j < 8; j++) b = (b << 1) | bits[i * 8 + j];
+        dataBytes[i] = b;
+      }
+
+      const ecBytes = rsEncode(dataBytes, ecLen);
+      const full = new Uint8Array(totalData + ecLen);
+      full.set(dataBytes);
+      full.set(ecBytes, totalData);
+
+      let bitIdx = 0, up = true;
+      for (let right = size - 1; right >= 1; right -= 2) {
+        if (right === 6) right = 5;
+        for (let vert = 0; vert < size; vert++) {
+          const r = up ? size - 1 - vert : vert;
+          for (let lr = 0; lr < 2; lr++) {
+            const c = right - lr;
+            if (!func[r][c]) {
+              let dark = false;
+              if (bitIdx < full.length * 8) {
+                dark = ((full[bitIdx >> 3] >> (7 - (bitIdx & 7))) & 1) === 1;
+                bitIdx++;
+              }
+              if ((r + c) % 2 === 0) dark = !dark;
+              grid[r][c] = dark ? 1 : -1;
+            }
+          }
+        }
+        up = !up;
+      }
+
+      const quiet = 4;
+      const scale = 6;
+      canvas.width = canvas.height = (size + quiet * 2) * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#060913';
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (grid[r][c] === 1) ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+        }
+      }
+    }
+
+    return { render };
+  })();
+
+  function openQrModal() {
+    const modal = document.getElementById('qrModal');
+    StaticQR.render(APP_URL, document.getElementById('shareQrCanvas'));
+    modal.classList.remove('hidden');
+  }
+
+  function closeQrModal() {
+    document.getElementById('qrModal').classList.add('hidden');
+  }
+
+  /* --- DISPLAY NAME MODERATION --- */
+  const BLOCKED_B64 = [
+    'ZnVjaw==','c2hpdA==','Yml0Y2g=','YXNzaG9sZQ==','YmFzdGFyZA==','Y3VudA==','ZGljaw==','Y29jaw==',
+    'cHVzc3k=','d2hvcmU=','c2x1dA==','bmlnZ2Vy','bmlnZ2E=','ZmFnZ290','ZmFn','cmV0YXJk','a2lrZQ==',
+    'Y2hpbms=','c3BpYw==','d2V0YmFjaw==','dHJhbm55','ZHlrZQ==','cG9ybg==','c2V4','bnVkZQ==',
+    'bnVkZXM=','cmFwZQ==','cmFwaXN0','cGVkbw==','cGVkb3BoaWxl','bmF6aQ==','aGl0bGVy','a2tr',
+    'a2lsbHlvdXJzZWxm','a3lz','c3VpY2lkZQ==','Ym9vYg==','Ym9vYnM=','dGl0cw==','dGl0dGllcw==',
+    'cGVuaXM=','dmFnaW5h','YW5hbA==','Ymxvd2pvYg==','aGFuZGpvYg==','amVya29mZg==','bWFzdHVyYmF0ZQ==',
+    'Y3Vt','aml6eg==','c2VtZW4=','bWlsZg==','aG9ybnk=','b3JnYXNt','Y2xpdA==','dHdpbms=',
+    'ZG91Y2hl','amFja2Fzcw==','ZHVtYmFzcw==','YnVsbHNoaXQ=','bW90aGVyZnVja2Vy','cGlzcw==','d2Fua2Vy'
+  ];
+  const BLOCKED_WORDS = BLOCKED_B64.map(w => atob(w));
+
+  function normalizeForCheck(str) {
+    return str
+      .toLowerCase()
+      .replace(/0/g, 'o')
+      .replace(/[1!|]/g, 'i')
+      .replace(/3/g, 'e')
+      .replace(/[@4]/g, 'a')
+      .replace(/[$5]/g, 's')
+      .replace(/7/g, 't')
+      .replace(/8/g, 'b')
+      .replace(/9/g, 'g')
+      .replace(/[^a-z]/g, '');
+  }
+
+  function isNameAllowed(rawName) {
+    const cleaned = rawName.trim();
+    if (!cleaned) return true;
+    if (cleaned.length < 2 || cleaned.length > 16) return false;
+    if (!/^[a-zA-Z0-9 _-]+$/.test(cleaned)) return false;
+
+    const normalized = normalizeForCheck(cleaned);
+    const collapsed = normalized.replace(/(.)\1{2,}/g, '$1$1');
+    const singleCollapsed = normalized.replace(/(.)\1+/g, '$1');
+
+    for (const bad of BLOCKED_WORDS) {
+      if (normalized.includes(bad) || collapsed.includes(bad) || singleCollapsed.includes(bad)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function getSafeDisplayName(rawName, fallbackCode) {
+    const fallback = 'User-' + (fallbackCode || myCode || '0000').slice(-4);
+    if (!rawName || typeof rawName !== 'string') return fallback;
+    const trimmed = rawName.trim().replace(/\s+/g, ' ');
+    if (!trimmed || !isNameAllowed(trimmed)) return fallback;
+    return trimmed;
+  }
+
+  function validateNameUI() {
+    const input = document.getElementById('displayName');
+    const status = document.getElementById('nameStatus');
+    const val = input.value;
+
+    if (!val.trim()) {
+      status.innerText = 'Default';
+      status.style.color = 'var(--muted)';
+      return;
+    }
+    if (!/^[a-zA-Z0-9 _-]+$/.test(val)) {
+      status.innerText = 'Invalid';
+      status.style.color = 'var(--rose)';
+      return;
+    }
+    if (!isNameAllowed(val)) {
+      status.innerText = 'Blocked';
+      status.style.color = 'var(--rose)';
+      return;
+    }
+    if (val.trim().length < 2) {
+      status.innerText = 'Min 2';
+      status.style.color = 'var(--amber)';
+      return;
+    }
+    status.innerText = 'OK';
+    status.style.color = 'var(--emerald)';
+  }
+
+  function setStatus(state, text) {
+    document.getElementById('statusDot').className = 'dot ' + (state || '');
+    document.getElementById('statusText').innerText = text;
+  }
+
+  function validateKey() {
+    const input = document.getElementById('cipherKey');
+    input.value = input.value.toUpperCase().replace(/[^A-Z]/g, '');
+    const status = document.getElementById('keyStatus');
+    if (input.value.length === 4) {
+      status.innerText = 'OK';
+      status.style.color = 'var(--emerald)';
+    } else {
+      status.innerText = '4 Ltrs';
+      status.style.color = 'var(--rose)';
+    }
+  }
+
+  function getValidKey() {
+    const k = document.getElementById('cipherKey').value.toUpperCase().replace(/[^A-Z]/g, '');
+    return k.length === 4 ? k : 'AAAA';
+  }
+
+  function vigenereAscii(text, key, decrypt = false) {
+    let result = '';
+    for (let i = 0; i < text.length; i++) {
+      const code = text.charCodeAt(i);
+      if (code >= 32 && code <= 126) {
+        const shift = key.charCodeAt(i % 4) - 65;
+        const range = 95;
+        const offset = decrypt ? (range - (shift % range)) : shift;
+        result += String.fromCharCode(((code - 32 + offset) % range) + 32);
+      } else {
+        result += text[i];
+      }
+    }
+    return result;
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  /* --- MULTI-CHAT MANAGEMENT --- */
+  function getOrCreateChat(code, name, partnerNtfy) {
+    if (!chats.has(code)) {
+      chats.set(code, {
+        code,
+        name: getSafeDisplayName(name, code),
+        ntfyTopic: sanitizeTopic(partnerNtfy),
+        messages: [],
+        unread: 0,
+        retryTimer: null
+      });
+    } else {
+      const c = chats.get(code);
+      if (name) c.name = getSafeDisplayName(name, code);
+      if (typeof partnerNtfy === 'string') c.ntfyTopic = sanitizeTopic(partnerNtfy);
+    }
+    return chats.get(code);
+  }
+
+  function pushChatMessage(code, msgObj) {
+    const chat = getOrCreateChat(code);
+    chat.messages.push(msgObj);
+
+    const isMobileSidebarOpen = window.innerWidth <= 720 && !document.getElementById('sidebarPane').classList.contains('mobile-hidden');
+    if (msgObj.type === 'received' && (activeChatCode !== code || isMobileSidebarOpen || document.hidden)) {
+      chat.unread++;
+    }
+
+    persistCurrentAccount();
+    renderChatList();
+    if (activeChatCode === code) {
+      renderActiveChat();
+    }
+  }
+
+  function selectChat(code) {
+    const chat = chats.get(code);
+    if (!chat) return;
+    activeChatCode = code;
+    chat.unread = 0;
+    updateTabBadge();
+
+    document.getElementById('sidebarPane').classList.add('mobile-hidden');
+    document.getElementById('chatPane').classList.remove('mobile-hidden');
+
+    const input = document.getElementById('msgInput');
+    input.disabled = false;
+    input.placeholder = `Message ${chat.name}...`;
+    document.getElementById('sendBtn').disabled = false;
+
+    renderChatList();
+    renderActiveChat();
+  }
+
+  function showMobileSidebar() {
+    document.getElementById('sidebarPane').classList.remove('mobile-hidden');
+    document.getElementById('chatPane').classList.add('mobile-hidden');
+  }
+
+  function renderChatList() {
+    const list = document.getElementById('chatList');
+    document.getElementById('chatCount').innerText = chats.size;
+    list.innerHTML = '';
+
+    for (const [code, chat] of chats.entries()) {
+      const lastMsg = chat.messages[chat.messages.length - 1];
+      const preview = lastMsg ? lastMsg.text : 'Connected • Say hello';
+      const initial = chat.name.charAt(0).toUpperCase();
+      const pushIcon = chat.ntfyTopic ? ' 🔔' : '';
+
+      const item = document.createElement('div');
+      item.className = 'chat-item' + (activeChatCode === code ? ' active' : '');
+      item.onclick = () => selectChat(code);
+      item.innerHTML = `
+        <div class="avatar">${escapeHtml(initial)}</div>
+        <div class="chat-item-info">
+          <div class="chat-item-top">
+            <span class="chat-item-name">${escapeHtml(chat.name)}${pushIcon}</span>
+            <span class="chat-item-code">#${escapeHtml(code)}</span>
+          </div>
+          <div class="chat-item-preview">${escapeHtml(preview)}</div>
+        </div>
+        ${chat.unread > 0 ? `<span class="unread-badge">${chat.unread}</span>` : ''}
+      `;
+      list.appendChild(item);
+    }
+  }
+
+  function renderActiveChat() {
+    const chat = chats.get(activeChatCode);
+    if (!chat) return;
+
+    document.getElementById('activeChatTitle').innerText = chat.name;
+    const ntfyBadge = chat.ntfyTopic ? ' • Push Alerts Active 🔔' : '';
+    document.getElementById('activeChatSub').innerText = `Direct Encrypted Session • ID #${chat.code}${ntfyBadge}`;
+
+    const area = document.getElementById('messagesArea');
+    area.innerHTML = '';
+
+    for (const m of chat.messages) {
+      const div = document.createElement('div');
+      div.className = `msg ${m.type}`;
+      const senderHtml = m.sender ? `<div class="msg-sender">${escapeHtml(m.sender)}</div>` : '';
+      const metaHtml = m.meta ? `<div class="msg-meta">${escapeHtml(m.meta)}</div>` : '';
+      div.innerHTML = `${senderHtml}<div>${escapeHtml(m.text)}</div>${metaHtml}`;
+      area.appendChild(div);
+    }
+    area.scrollTop = area.scrollHeight;
+  }
+
+  /* --- STREAMING MQTT 3.1.1 BINARY ENGINE --- */
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+
+  function mqttStr(str) {
+    const b = enc.encode(str);
+    const out = new Uint8Array(2 + b.length);
+    out[0] = (b.length >> 8) & 0xff;
+    out[1] = b.length & 0xff;
+    out.set(b, 2);
+    return out;
+  }
+
+  function encodeVarLen(len) {
+    const bytes = [];
+    do {
+      let d = len % 128;
+      len = Math.floor(len / 128);
+      if (len > 0) d |= 0x80;
+      bytes.push(d);
+    } while (len > 0);
+    return new Uint8Array(bytes);
+  }
+
+  function buildPacket(headerByte, payloadParts) {
+    const bodyLen = payloadParts.reduce((sum, p) => sum + p.length, 0);
+    const lenBytes = encodeVarLen(bodyLen);
+    const pkt = new Uint8Array(1 + lenBytes.length + bodyLen);
+    pkt[0] = headerByte;
+    pkt.set(lenBytes, 1);
+    let offset = 1 + lenBytes.length;
+    for (const p of payloadParts) {
+      pkt.set(p, offset);
+      offset += p.length;
+    }
+    return pkt;
+  }
+
+  function sendConnectPacket(clientId) {
+    ws.send(buildPacket(0x10, [mqttStr('MQTT'), new Uint8Array([0x04, 0x02, 0x00, 0x3c]), mqttStr(clientId)]));
+  }
+
+  function sendSubscribePacket(topic) {
+    ws.send(buildPacket(0x82, [new Uint8Array([0x00, 0x01]), mqttStr(topic), new Uint8Array([0x00])]));
+  }
+
+  function sendPublishPacket(topic, message) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    ws.send(buildPacket(0x30, [mqttStr(topic), enc.encode(message)]));
+  }
+
+  function appendRxBytes(chunk) {
+    const merged = new Uint8Array(rxBuffer.length + chunk.length);
+    merged.set(rxBuffer, 0);
+    merged.set(chunk, rxBuffer.length);
+    rxBuffer = merged;
+    parseRxBuffer();
+  }
+
+  function parseRxBuffer() {
+    while (rxBuffer.length >= 2) {
+      let mult = 1, remLen = 0, idx = 1, b, completeVarInt = false;
+      while (idx < rxBuffer.length) {
+        b = rxBuffer[idx++];
+        remLen += (b & 127) * mult;
+        if ((b & 128) === 0) { completeVarInt = true; break; }
+        mult *= 128;
+      }
+      if (!completeVarInt) return;
+
+      const totalPacketLen = idx + remLen;
+      if (rxBuffer.length < totalPacketLen) return;
+
+      const packet = rxBuffer.slice(0, totalPacketLen);
+      rxBuffer = rxBuffer.slice(totalPacketLen);
+
+      const type = packet[0] & 0xf0;
+      const flags = packet[0] & 0x0f;
+      const body = packet.slice(idx);
+
+      if (type === 0x20) {
+        sendSubscribePacket(TOPIC_PREFIX + myCode);
+        document.getElementById('connectBtn').disabled = false;
+        setStatus(chats.size > 0 ? 'connected' : 'ready', chats.size > 0 ? `${chats.size} Active` : 'Online');
+
+        clearInterval(pingTimer);
+        pingTimer = setInterval(() => {
+          if (ws && ws.readyState === WebSocket.OPEN) ws.send(new Uint8Array([0xc0, 0x00]));
+        }, 25000);
+      } else if (type === 0x30) {
+        const topicLen = (body[0] << 8) | body[1];
+        let payloadStart = 2 + topicLen;
+        if (((flags >> 1) & 0x03) > 0) payloadStart += 2;
+        handleIncomingPayload(dec.decode(body.slice(payloadStart)));
+      }
+    }
+  }
+
+  function connectBroker() {
+    setStatus('', 'Connecting...');
+    rxBuffer = new Uint8Array(0);
+    try {
+      ws = new WebSocket(BROKER_URL, 'mqtt');
+      ws.binaryType = 'arraybuffer';
+    } catch {
+      setStatus('error', 'Blocked');
+      return;
+    }
+
+    ws.onopen = () => sendConnectPacket('v8_' + myCode + '_' + Math.floor(Math.random() * 99999));
+    ws.onmessage = (evt) => appendRxBytes(new Uint8Array(evt.data));
+    ws.onclose = () => {
+      clearInterval(pingTimer);
+      setStatus('', 'Reconnecting...');
+      setTimeout(connectBroker, 2000);
+    };
+  }
+
+  function handleIncomingPayload(raw) {
+    let data;
+    try { data = JSON.parse(raw); } catch { return; }
+    if (!/^\d{8}$/.test(data.from) || data.from === myCode) return;
+
+    const senderCode = data.from;
+    const isNew = !chats.has(senderCode);
+    const chat = getOrCreateChat(senderCode, data.name, data.ntfy);
+    persistCurrentAccount();
+
+    if (data.type === 'HELLO') {
+      if (isNew) {
+        pushChatMessage(senderCode, { type: 'system', text: `${chat.name} (#${senderCode}) joined the chat.` });
+        triggerVisualAlert(senderCode, chat.name, 'Started a new encrypted chat with you');
+      }
+      if (!activeChatCode) selectChat(senderCode);
+      else renderChatList();
+
+      setStatus('connected', `${chats.size} Active`);
+      const mySafeName = getSafeDisplayName(document.getElementById('displayName').value, myCode);
+      sendPublishPacket(
+        TOPIC_PREFIX + senderCode,
+        JSON.stringify({ type: 'ACK', from: myCode, name: mySafeName, ntfy: getOutgoingNtfyTopic() })
+      );
+    } else if (data.type === 'ACK') {
+      clearInterval(chat.retryTimer);
+      setStatus('connected', `${chats.size} Active`);
+      renderChatList();
+      if (activeChatCode === senderCode) renderActiveChat();
+    } else if (data.type === 'MSG' && typeof data.cipher === 'string') {
+      clearInterval(chat.retryTimer);
+      if (isNew) {
+        pushChatMessage(senderCode, { type: 'system', text: `${chat.name} (#${senderCode}) started a chat.` });
+      }
+      const key = getValidKey();
+      const decrypted = vigenereAscii(data.cipher, key, true);
+      pushChatMessage(senderCode, {
+        type: 'received',
+        sender: chat.name,
+        text: decrypted,
+        meta: `Decrypted [${key}] • ${data.cipher}`
+      });
+      if (!activeChatCode) selectChat(senderCode);
+      triggerVisualAlert(senderCode, chat.name, decrypted);
+      setStatus('connected', `${chats.size} Active`);
+    }
+  }
+
+  function startNewChat() {
+    const rawName = document.getElementById('displayName').value;
+    if (rawName.trim() && !isNameAllowed(rawName)) {
+      alert('That display name is not allowed. Please choose a respectful name.');
+      document.getElementById('displayName').focus();
+      return;
+    }
+
+    const input = document.getElementById('partnerCodeInput');
+    const target = input.value.trim();
+    if (target.length !== 8) {
+      alert('Enter a valid 8-digit code.');
+      return;
+    }
+    if (target === myCode) {
+      alert('You cannot start a chat with your own 8-digit code.');
+      return;
+    }
+
+    input.value = '';
+    const isNew = !chats.has(target);
+    const chat = getOrCreateChat(target);
+    if (isNew) {
+      pushChatMessage(target, { type: 'system', text: `Linking with #${target}...` });
+    }
+    selectChat(target);
+    setStatus('connected', `${chats.size} Active`);
+
+    const mySafeName = getSafeDisplayName(rawName, myCode);
+    clearInterval(chat.retryTimer);
+    const sendHello = () => {
+      sendPublishPacket(
+        TOPIC_PREFIX + target,
+        JSON.stringify({ type: 'HELLO', from: myCode, name: mySafeName, ntfy: getOutgoingNtfyTopic() })
+      );
+    };
+    sendHello();
+    chat.retryTimer = setInterval(sendHello, 2000);
+    setTimeout(() => clearInterval(chat.retryTimer), 20000);
+  }
+
+  function sendMessage() {
+    if (!activeChatCode) return;
+    const rawName = document.getElementById('displayName').value;
+    if (rawName.trim() && !isNameAllowed(rawName)) {
+      alert('That display name is not allowed. Please choose a respectful name.');
+      document.getElementById('displayName').focus();
+      return;
+    }
+
+    const input = document.getElementById('msgInput');
+    const raw = input.value.replace(/[^\x20-\x7E]/g, '').trim();
+    if (!raw || !ws || ws.readyState !== WebSocket.OPEN) return;
+
+    const mySafeName = getSafeDisplayName(rawName, myCode);
+    const key = getValidKey();
+    const encrypted = vigenereAscii(raw, key, false);
+    const targetChat = chats.get(activeChatCode);
+
+    sendPublishPacket(
+      TOPIC_PREFIX + activeChatCode,
+      JSON.stringify({
+        type: 'MSG',
+        from: myCode,
+        name: mySafeName,
+        ntfy: getOutgoingNtfyTopic(),
+        cipher: encrypted
+      })
+    );
+
+    if (targetChat && targetChat.ntfyTopic) {
+      pushToPartnerNtfy(targetChat.ntfyTopic, mySafeName, myCode, false);
+    }
+
+    pushChatMessage(activeChatCode, {
+      type: 'sent',
+      sender: `${mySafeName} (You)`,
+      text: raw,
+      meta: `Encrypted [${key}] • ${encrypted}`
+    });
+    input.value = '';
+  }
+
+  async function copyMyCode() {
+    if (!myCode) return;
+    try {
+      await navigator.clipboard.writeText(myCode);
+      showToast(myCode, 'Code Copied', myCode);
+    } catch {}
+  }
+
+  /* --- WIRE UP ALL BUTTONS & INPUT LISTENERS SAFELY --- */
+  function bindAllEvents() {
+    document.getElementById('accountBtn').addEventListener('click', openAccountModal);
+    document.getElementById('notifBtn').addEventListener('click', openNotifInstructions);
+    document.getElementById('qrBtn').addEventListener('click', openQrModal);
+    document.getElementById('copyCodeBtn').addEventListener('click', copyMyCode);
+
+    document.getElementById('displayName').addEventListener('input', () => onProfileFieldChange(false));
+    document.getElementById('cipherKey').addEventListener('input', () => onProfileFieldChange(true));
+
+    const partnerInput = document.getElementById('partnerCodeInput');
+    partnerInput.addEventListener('input', () => {
+      partnerInput.value = partnerInput.value.replace(/\D/g, '');
+    });
+    partnerInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') startNewChat();
+    });
+    document.getElementById('connectBtn').addEventListener('click', startNewChat);
+
+    document.getElementById('mobileBackBtn').addEventListener('click', showMobileSidebar);
+
+    const msgInput = document.getElementById('msgInput');
+    msgInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') sendMessage();
+    });
+    document.getElementById('sendBtn').addEventListener('click', sendMessage);
+
+    // Auth Modal
+    document.getElementById('tabLoginBtn').addEventListener('click', () => switchAuthTab('login'));
+    document.getElementById('tabSignupBtn').addEventListener('click', () => switchAuthTab('signup'));
+    document.getElementById('authUsername').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') submitAuthForm();
+    });
+    document.getElementById('authPassword').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') submitAuthForm();
+    });
+    document.getElementById('authSubmitBtn').addEventListener('click', submitAuthForm);
+    document.getElementById('guestBtn').addEventListener('click', continueAsGuest);
+    document.getElementById('importTriggerBtn1').addEventListener('click', () => {
+      document.getElementById('importBackupInput').click();
+    });
+    document.getElementById('importBackupInput').addEventListener('change', importAccountBackup);
+
+    // Profile Modal
+    document.getElementById('profileModal').addEventListener('click', (e) => {
+      if (e.target.id === 'profileModal') closeProfileModal();
+    });
+    document.getElementById('exportBackupBtn').addEventListener('click', exportAccountBackup);
+    document.getElementById('importTriggerBtn2').addEventListener('click', () => {
+      document.getElementById('importBackupInput').click();
+    });
+    document.getElementById('logoutBtn').addEventListener('click', logoutAccount);
+    document.getElementById('closeProfileBtn').addEventListener('click', closeProfileModal);
+
+    // Notif Modal
+    document.getElementById('notifModal').addEventListener('click', (e) => {
+      if (e.target.id === 'notifModal') closeNotifInstructions();
+    });
+    document.getElementById('ntfyAlertsToggle').addEventListener('change', toggleNtfyAlerts);
+    document.getElementById('myNtfyTopicInput').addEventListener('input', saveCustomNtfyTopic);
+    document.getElementById('copyTopicBtn').addEventListener('click', copyNtfyTopic);
+    document.getElementById('regenTopicBtn').addEventListener('click', regenerateNtfyTopic);
+    document.getElementById('testNtfyBtn').addEventListener('click', sendTestNtfyNotification);
+    document.getElementById('closeNotifBtn').addEventListener('click', closeNotifInstructions);
+
+    // QR Modal
+    document.getElementById('qrModal').addEventListener('click', (e) => {
+      if (e.target.id === 'qrModal') closeQrModal();
+    });
+    document.getElementById('closeQrBtn').addEventListener('click', closeQrModal);
+
+    window.addEventListener('focus', () => {
+      if (activeChatCode && chats.has(activeChatCode)) {
+        chats.get(activeChatCode).unread = 0;
+        renderChatList();
+        updateTabBadge();
+      }
+    });
+  }
+
+  /* --- IMMEDIATE INITIALIZATION --- */
+  bindAllEvents();
+  const restored = tryRestoreSavedSession();
+  if (restored) {
+    connectBroker();
+  } else {
+    myCode = generateEightDigits();
+    document.getElementById('myCode').innerText = myCode;
+    initMyNtfyTopic();
+    validateNameUI();
+    syncNtfyUI();
+    syncAccountUI();
+    document.getElementById('authModal').classList.remove('hidden');
+  }
+</script>
+</body>
+</html>

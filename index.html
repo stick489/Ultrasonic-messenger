@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>8-Digit P2P Encrypted Chat</title>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <title>8-Digit Encrypted Chat</title>
   <style>
     :root {
       --bg: #0d1117;
@@ -238,10 +237,10 @@
 
 <div class="app">
   <div class="header">
-    <h2>⚡ P2P ENCRYPTED CHAT</h2>
+    <h2>⚡ 8-DIGIT ENCRYPTED CHAT</h2>
     <div class="status-pill">
       <span id="statusDot" class="dot"></span>
-      <span id="statusText">Initializing...</span>
+      <span id="statusText">Connecting...</span>
     </div>
   </div>
 
@@ -270,22 +269,27 @@
 
   <div class="chat-box" id="chatBox">
     <div class="msg system">
-      Share your <strong>8-Digit Code</strong> with the other device, or enter theirs and tap <strong>Connect</strong>. Make sure both devices use the same <strong>Cipher Key</strong>.
+      Share your <strong>8-Digit Code</strong> with the other iPad, or type theirs and tap <strong>Connect</strong>. Match the <strong>Cipher Key</strong> on both devices.
     </div>
   </div>
 
   <div class="input-area">
-    <input type="text" id="msgInput" placeholder="Connect first to chat..." disabled onkeydown="if(event.key==='Enter') sendMessage()" />
+    <input type="text" id="msgInput" placeholder="Enter partner's code & tap Connect..." disabled onkeydown="if(event.key==='Enter') sendMessage()" />
     <button id="sendBtn" onclick="sendMessage()" disabled>Send</button>
   </div>
 </div>
 
 <script>
-  // Prefix avoids collisions on the public PeerJS signaling server while keeping the user-facing code 8 digits
-  const ID_PREFIX = 'p2p-vigenere-chat-';
-  let peer = null;
-  let activeConn = null;
-  let myEightDigitCode = '';
+  const BROKER_URL = 'wss://broker.emqx.io:8084/mqtt';
+  const TOPIC_PREFIX = 'vig8_chat_room/';
+
+  let ws = null;
+  let pingTimer = null;
+  let helloTimer = null;
+  let myCode = '';
+  let partnerCode = '';
+  let isConfirmed = false;
+  let rxBuffer = new Uint8Array(0);
 
   function generateEightDigits() {
     const arr = new Uint32Array(1);
@@ -345,80 +349,193 @@
     chat.scrollTop = chat.scrollHeight;
   }
 
-  function wireConnection(conn) {
-    if (activeConn && activeConn !== conn) {
-      activeConn.close();
-    }
-    activeConn = conn;
+  /* --- STREAMING MQTT 3.1.1 BINARY ENGINE --- */
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
 
-    conn.on('open', () => {
-      const partnerDigits = conn.peer.replace(ID_PREFIX, '');
-      setStatus('connected', 'Connected: ' + partnerDigits);
-      const input = document.getElementById('msgInput');
-      input.disabled = false;
-      input.placeholder = 'Type encrypted message...';
-      document.getElementById('sendBtn').disabled = false;
-      appendMessage('system', `Connected directly to ${partnerDigits}.`);
-    });
-
-    conn.on('data', (cipherText) => {
-      if (typeof cipherText !== 'string') return;
-      const key = getValidKey();
-      const decrypted = vigenereAscii(cipherText, key, true);
-      appendMessage('received', decrypted, `Decrypted [${key}] • Cipher: ${cipherText}`);
-    });
-
-    conn.on('close', () => {
-      setStatus('ready', 'Ready');
-      document.getElementById('msgInput').disabled = true;
-      document.getElementById('sendBtn').disabled = true;
-      appendMessage('system', 'Partner disconnected.');
-    });
-
-    conn.on('error', (err) => {
-      appendMessage('system', 'Connection error: ' + err.message);
-    });
+  function mqttStr(str) {
+    const b = enc.encode(str);
+    const out = new Uint8Array(2 + b.length);
+    out[0] = (b.length >> 8) & 0xff;
+    out[1] = b.length & 0xff;
+    out.set(b, 2);
+    return out;
   }
 
-  function initPeer() {
-    if (typeof Peer === 'undefined') {
-      setStatus('error', 'Network Blocked');
-      appendMessage('system', 'Could not load PeerJS signaling script. Check internet/firewall settings.');
+  function encodeVarLen(len) {
+    const bytes = [];
+    do {
+      let d = len % 128;
+      len = Math.floor(len / 128);
+      if (len > 0) d |= 0x80;
+      bytes.push(d);
+    } while (len > 0);
+    return new Uint8Array(bytes);
+  }
+
+  function buildPacket(headerByte, payloadParts) {
+    const bodyLen = payloadParts.reduce((sum, p) => sum + p.length, 0);
+    const lenBytes = encodeVarLen(bodyLen);
+    const pkt = new Uint8Array(1 + lenBytes.length + bodyLen);
+    pkt[0] = headerByte;
+    pkt.set(lenBytes, 1);
+    let offset = 1 + lenBytes.length;
+    for (const p of payloadParts) {
+      pkt.set(p, offset);
+      offset += p.length;
+    }
+    return pkt;
+  }
+
+  function sendConnectPacket(clientId) {
+    const proto = mqttStr('MQTT');
+    const flags = new Uint8Array([0x04, 0x02, 0x00, 0x3c]);
+    const cid = mqttStr(clientId);
+    ws.send(buildPacket(0x10, [proto, flags, cid]));
+  }
+
+  function sendSubscribePacket(topic) {
+    const pktId = new Uint8Array([0x00, 0x01]);
+    const t = mqttStr(topic);
+    const qos = new Uint8Array([0x00]);
+    ws.send(buildPacket(0x82, [pktId, t, qos]));
+  }
+
+  function sendPublishPacket(topic, message) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    const t = mqttStr(topic);
+    const m = enc.encode(message);
+    ws.send(buildPacket(0x30, [t, m]));
+  }
+
+  function appendRxBytes(chunk) {
+    const merged = new Uint8Array(rxBuffer.length + chunk.length);
+    merged.set(rxBuffer, 0);
+    merged.set(chunk, rxBuffer.length);
+    rxBuffer = merged;
+    parseRxBuffer();
+  }
+
+  function parseRxBuffer() {
+    while (rxBuffer.length >= 2) {
+      let mult = 1, remLen = 0, idx = 1, b;
+      let completeVarInt = false;
+      while (idx < rxBuffer.length) {
+        b = rxBuffer[idx++];
+        remLen += (b & 127) * mult;
+        if ((b & 128) === 0) {
+          completeVarInt = true;
+          break;
+        }
+        mult *= 128;
+      }
+      if (!completeVarInt) return;
+
+      const totalPacketLen = idx + remLen;
+      if (rxBuffer.length < totalPacketLen) return;
+
+      const packet = rxBuffer.slice(0, totalPacketLen);
+      rxBuffer = rxBuffer.slice(totalPacketLen);
+
+      const type = packet[0] & 0xf0;
+      const flags = packet[0] & 0x0f;
+      const body = packet.slice(idx);
+
+      if (type === 0x20) {
+        // CONNACK
+        sendSubscribePacket(TOPIC_PREFIX + myCode);
+        document.getElementById('connectBtn').disabled = false;
+        setStatus(isConfirmed ? 'connected' : 'ready', isConfirmed ? 'Connected: ' + partnerCode : 'Ready');
+
+        clearInterval(pingTimer);
+        pingTimer = setInterval(() => {
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(new Uint8Array([0xc0, 0x00]));
+          }
+        }, 25000);
+      } else if (type === 0x30) {
+        // PUBLISH
+        const topicLen = (body[0] << 8) | body[1];
+        let payloadStart = 2 + topicLen;
+        const qos = (flags >> 1) & 0x03;
+        if (qos > 0) payloadStart += 2; // Skip Packet Identifier if QoS 1/2
+        const payloadStr = dec.decode(body.slice(payloadStart));
+        handleIncomingPayload(payloadStr);
+      }
+    }
+  }
+
+  function connectBroker() {
+    setStatus('', 'Connecting...');
+    rxBuffer = new Uint8Array(0);
+
+    try {
+      ws = new WebSocket(BROKER_URL, 'mqtt');
+      ws.binaryType = 'arraybuffer';
+    } catch (err) {
+      setStatus('error', 'Blocked');
       return;
     }
 
-    myEightDigitCode = generateEightDigits();
-    peer = new Peer(ID_PREFIX + myEightDigitCode, {
-      debug: 1,
-      config: {
-        iceServers: [
-          { urls: 'stun:stun.l.google.com:19302' },
-          { urls: 'stun:stun1.l.google.com:19302' }
-        ]
+    ws.onopen = () => {
+      sendConnectPacket('v8_' + myCode + '_' + Math.floor(Math.random() * 99999));
+    };
+
+    ws.onmessage = (evt) => {
+      appendRxBytes(new Uint8Array(evt.data));
+    };
+
+    ws.onclose = () => {
+      clearInterval(pingTimer);
+      setStatus('', 'Reconnecting...');
+      setTimeout(connectBroker, 2000);
+    };
+  }
+
+  function handleIncomingPayload(raw) {
+    let data;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      return;
+    }
+
+    if (data.type === 'HELLO' && /^\d{8}$/.test(data.from)) {
+      partnerCode = data.from;
+      document.getElementById('partnerCode').value = partnerCode;
+      confirmConnection(partnerCode);
+      sendPublishPacket(TOPIC_PREFIX + partnerCode, JSON.stringify({ type: 'ACK', from: myCode }));
+    } else if (data.type === 'ACK' && /^\d{8}$/.test(data.from)) {
+      clearInterval(helloTimer);
+      partnerCode = data.from;
+      confirmConnection(partnerCode);
+    } else if (data.type === 'MSG' && typeof data.cipher === 'string') {
+      clearInterval(helloTimer);
+      if (/^\d{8}$/.test(data.from)) {
+        partnerCode = data.from;
+        document.getElementById('partnerCode').value = partnerCode;
+        confirmConnection(partnerCode);
       }
-    });
+      const key = getValidKey();
+      const decrypted = vigenereAscii(data.cipher, key, true);
+      appendMessage('received', decrypted, `Decrypted [${key}] • Cipher: ${data.cipher}`);
+    }
+  }
 
-    peer.on('open', () => {
-      document.getElementById('myCode').innerText = myEightDigitCode;
-      document.getElementById('connectBtn').disabled = false;
-      setStatus('ready', 'Ready');
-    });
+  function unlockInput(targetDigits) {
+    const input = document.getElementById('msgInput');
+    input.disabled = false;
+    input.placeholder = `Message ${targetDigits}...`;
+    document.getElementById('sendBtn').disabled = false;
+  }
 
-    peer.on('connection', (conn) => {
-      wireConnection(conn);
-    });
-
-    peer.on('error', (err) => {
-      if (err.type === 'unavailable-id') {
-        peer.destroy();
-        initPeer();
-      } else if (err.type === 'peer-unavailable') {
-        setStatus('ready', 'Code Not Found');
-        appendMessage('system', 'No active user found with that 8-digit code.');
-      } else {
-        setStatus('error', 'Error: ' + err.type);
-      }
-    });
+  function confirmConnection(targetDigits) {
+    if (!isConfirmed) {
+      appendMessage('system', `Connected to ${targetDigits}.`);
+    }
+    isConfirmed = true;
+    setStatus('connected', 'Connected: ' + targetDigits);
+    unlockInput(targetDigits);
   }
 
   function connectToPartner() {
@@ -427,36 +544,54 @@
       alert('Enter a valid 8-digit code.');
       return;
     }
-    if (target === myEightDigitCode) {
+    if (target === myCode) {
       alert('You cannot connect to your own 8-digit code.');
       return;
     }
-    setStatus('', 'Connecting...');
-    const conn = peer.connect(ID_PREFIX + target, { reliable: true });
-    wireConnection(conn);
+
+    partnerCode = target;
+    isConfirmed = false;
+    unlockInput(target);
+    setStatus('', 'Linking ' + target + '...');
+
+    // Send HELLO immediately and retry every 2s until ACK arrives
+    clearInterval(helloTimer);
+    const sendHello = () => {
+      sendPublishPacket(TOPIC_PREFIX + partnerCode, JSON.stringify({ type: 'HELLO', from: myCode }));
+    };
+    sendHello();
+    helloTimer = setInterval(sendHello, 2000);
+    setTimeout(() => clearInterval(helloTimer), 20000);
   }
 
   function sendMessage() {
     const input = document.getElementById('msgInput');
     const raw = input.value.replace(/[^\x20-\x7E]/g, '').trim();
-    if (!raw || !activeConn || !activeConn.open) return;
+    if (!raw || !partnerCode || !ws || ws.readyState !== WebSocket.OPEN) return;
 
     const key = getValidKey();
     const encrypted = vigenereAscii(raw, key, false);
-    activeConn.send(encrypted);
+    sendPublishPacket(
+      TOPIC_PREFIX + partnerCode,
+      JSON.stringify({ type: 'MSG', from: myCode, cipher: encrypted })
+    );
 
     appendMessage('sent', raw, `Encrypted [${key}]: ${encrypted}`);
     input.value = '';
   }
 
   async function copyMyCode() {
-    if (!myEightDigitCode) return;
+    if (!myCode) return;
     try {
-      await navigator.clipboard.writeText(myEightDigitCode);
+      await navigator.clipboard.writeText(myCode);
     } catch {}
   }
 
-  window.addEventListener('load', initPeer);
+  window.addEventListener('load', () => {
+    myCode = generateEightDigits();
+    document.getElementById('myCode').innerText = myCode;
+    connectBroker();
+  });
 </script>
 </body>
 </html>

@@ -559,7 +559,7 @@
       border: 1px solid var(--border-glow);
       border-radius: 18px;
       padding: 22px;
-      max-width: 420px;
+      max-width: 430px;
       width: 100%;
       text-align: center;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
@@ -601,6 +601,66 @@
       color: var(--cyan);
       word-break: break-all;
       margin-bottom: 14px;
+    }
+
+    /* Toggle Switch */
+    .toggle-card {
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid var(--border-glow);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      text-align: left;
+    }
+    .toggle-card strong {
+      display: block;
+      font-size: 13.5px;
+      color: #fff;
+    }
+    .toggle-card span {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #334155;
+      border-radius: 999px;
+      transition: 0.25s;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #fff;
+      border-radius: 50%;
+      transition: 0.25s;
+    }
+    input:checked + .slider {
+      background: linear-gradient(135deg, var(--emerald), var(--cyan));
+    }
+    input:checked + .slider:before {
+      transform: translateX(22px);
     }
 
     /* Instructions List inside Notifications Modal */
@@ -646,7 +706,7 @@
     </div>
 
     <div class="top-actions">
-      <button class="ghost" id="notifBtn" onclick="openNotifInstructions()">🔔 Notifications</button>
+      <button class="ghost" id="notifBtn" onclick="openNotifInstructions()">🔔 Notifications (On)</button>
       <button class="qr-trigger" onclick="openQrModal()">📲 Share App QR</button>
       <div class="status-pill">
         <span id="statusDot" class="dot"></span>
@@ -711,7 +771,7 @@
         <div class="empty-state">
           <div class="big-icon">💬</div>
           <strong>Multi-Chat Encrypted Workspace</strong><br/>
-          Share your <strong>8-Digit Code</strong> or enter someone else's code to open a dedicated encrypted conversation. Tap <strong>🔔 Notifications</strong> at the top to view setup instructions and test the 18.25 kHz 3-tone alert.
+          Share your <strong>8-Digit Code</strong> or enter someone else's code to open a dedicated encrypted conversation. Tap <strong>🔔 Notifications</strong> at the top to view setup instructions, toggle alerts on/off, and test the 17,750 Hz 3-tone alert.
         </div>
       </div>
 
@@ -723,29 +783,40 @@
   </div>
 </div>
 
-<!-- Notifications Instructions Modal -->
+<!-- Notifications Instructions & Settings Modal -->
 <div class="modal-backdrop hidden" id="notifModal" onclick="if(event.target===this) closeNotifInstructions()">
   <div class="modal-card">
     <h3>🔔 Notification & Audio Alert Setup</h3>
-    <p>When a message arrives, the app plays <strong>3 distinct ultrasonic tones at 18.25 kHz</strong> (0.75s each) and flashes a visual banner.</p>
+    <p>Incoming messages trigger <strong>3 distinct tones at 17,750 Hz</strong> (0.75s each, gain 3.0) plus visual banners—even while you are viewing another tab.</p>
+
+    <div class="toggle-card">
+      <div>
+        <strong>17,750 Hz Audio Alerts</strong>
+        <span id="audioToggleSub">Enabled • Plays 3 tones (0.75s each)</span>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="audioAlertsToggle" checked onchange="toggleAudioAlerts()" />
+        <span class="slider"></span>
+      </label>
+    </div>
 
     <div class="instr-list">
       <div class="instr-step">
-        <strong>Step 1: Unlock iPad Audio</strong>
-        Safari mutes web audio until you tap the page. Tap <em>Test 18.25 kHz Alert</em> below (and ensure your iPad volume is turned up) so incoming messages can play the 3-tone sequence.
+        <strong>1. Turn Your Audio Up & Check Silent / Do Not Disturb</strong>
+        Turn your iPad volume up a bit using the side volume buttons, and open Control Center to make sure <strong>Silent Mode</strong> (bell icon) and <strong>Do Not Disturb / Focus</strong> are turned off so alerts can play.
       </div>
       <div class="instr-step">
-        <strong>Step 2: Add to Home Screen (For iPadOS Banners)</strong>
-        In Safari, tap the <strong>Share</strong> button (square with upward arrow) → <strong>Add to Home Screen</strong> → <strong>Add</strong>. Then open <strong>Ultrasonic Chat</strong> from your Home Screen.
+        <strong>2. Keep Background Audio Active</strong>
+        Tap <em>Test 17,750 Hz Alert</em> below once to unlock Safari's background audio session—after that, alerts will still play even if you switch to another tab or page.
       </div>
       <div class="instr-step">
-        <strong>Step 3: Enable System Notifications</strong>
-        Once launched from your Home Screen, tap <em>Enable System Alerts</em> below and tap <strong>Allow</strong> when iPadOS asks for permission.
+        <strong>3. Optional: Add to Home Screen for Lock-Screen Banners</strong>
+        In Safari, tap <strong>Share → Add to Home Screen → Add</strong>, open from your Home Screen, and tap <em>Enable System Alerts</em> below.
       </div>
     </div>
 
     <div class="modal-btn-row" style="margin-bottom: 8px;">
-      <button class="emerald-btn" style="flex:1;" onclick="playUltrasonicThreeToneAlert()">🔊 Test 18.25 kHz Alert</button>
+      <button class="emerald-btn" style="flex:1;" onclick="playUltrasonicThreeToneAlert(true)">🔊 Test 17,750 Hz Alert</button>
       <button class="qr-trigger" style="flex:1;" id="permRequestBtn" onclick="requestSystemNotifications()">Enable System Alerts</button>
     </div>
     <button class="ghost" style="width:100%;" onclick="closeNotifInstructions()">Close Instructions</button>
@@ -776,11 +847,13 @@
   let myCode = '';
   let rxBuffer = new Uint8Array(0);
   let audioCtx = null;
+  let keepAliveStarted = false;
+  let audioAlertsEnabled = localStorage.getItem('ultrasonic_alerts_enabled') !== 'false';
 
   const chats = new Map();
   let activeChatCode = null;
 
-  /* --- 18.25 kHz 3-TONE ULTRASONIC AUDIO ALERT (0.75s EACH) --- */
+  /* --- 17,750 Hz 3-TONE ULTRASONIC AUDIO ALERT (GAIN 3.0, BACKGROUND KEEP-ALIVE) --- */
   function unlockAudioContext() {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return null;
@@ -790,17 +863,36 @@
     if (audioCtx.state === 'suspended') {
       audioCtx.resume().catch(() => {});
     }
+    // Keep audio session active in background tabs so alerts play even when not on the page
+    if (!keepAliveStarted && audioCtx) {
+      keepAliveStarted = true;
+      try {
+        const silentOsc = audioCtx.createOscillator();
+        const silentGain = audioCtx.createGain();
+        silentOsc.frequency.value = 20;
+        silentGain.gain.value = 0.00001;
+        silentOsc.connect(silentGain);
+        silentGain.connect(audioCtx.destination);
+        silentOsc.start();
+      } catch {}
+    }
     return audioCtx;
   }
 
-  function playUltrasonicThreeToneAlert() {
+  function playUltrasonicThreeToneAlert(forcePreview = false) {
+    if (!audioAlertsEnabled && !forcePreview) return;
     const ctx = unlockAudioContext();
     if (!ctx) return;
 
-    // 3 distinct tones in the 18.25 kHz band, each 0.75 seconds long
-    const frequencies = [18100, 18250, 18400];
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+
+    // 3 distinct tones centered at 17,750 Hz, each 0.75 seconds long, Gain = 3.0
+    const frequencies = [17600, 17750, 17900];
     const toneDuration = 0.75;
     const gapDuration = 0.12;
+    const targetGain = 3.0;
     const now = ctx.currentTime + 0.02;
 
     frequencies.forEach((freq, idx) => {
@@ -813,10 +905,10 @@
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, start);
 
-      // Smooth 20ms attack and release envelope to prevent audible speaker clicks
+      // Smooth 20ms ramp up to Gain 3.0 and ramp down to prevent speaker pops
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(0.95, start + 0.02);
-      gain.gain.setValueAtTime(0.95, end - 0.02);
+      gain.gain.exponentialRampToValueAtTime(targetGain, start + 0.02);
+      gain.gain.setValueAtTime(targetGain, end - 0.02);
       gain.gain.exponentialRampToValueAtTime(0.0001, end);
 
       osc.connect(gain);
@@ -827,10 +919,43 @@
     });
   }
 
-  // Automatically unlock Web Audio on first user touch/click anywhere on the page
+  // Unlock background AudioContext on first user interaction
   ['touchstart', 'click', 'keydown'].forEach(evtName => {
     window.addEventListener(evtName, unlockAudioContext, { once: true, passive: true });
   });
+
+  // Resume AudioContext if tab visibility changes while an alert arrives
+  document.addEventListener('visibilitychange', () => {
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  });
+
+  function toggleAudioAlerts() {
+    const checkbox = document.getElementById('audioAlertsToggle');
+    audioAlertsEnabled = checkbox.checked;
+    localStorage.setItem('ultrasonic_alerts_enabled', String(audioAlertsEnabled));
+    syncAlertToggleUI();
+    if (audioAlertsEnabled) {
+      unlockAudioContext();
+    }
+  }
+
+  function syncAlertToggleUI() {
+    const checkbox = document.getElementById('audioAlertsToggle');
+    const sub = document.getElementById('audioToggleSub');
+    const topBtn = document.getElementById('notifBtn');
+
+    if (checkbox) checkbox.checked = audioAlertsEnabled;
+    if (sub) {
+      sub.innerText = audioAlertsEnabled
+        ? 'Enabled • Plays 3 tones at 17,750 Hz (Gain 3.0)'
+        : 'Off • Visual banners only';
+    }
+    if (topBtn) {
+      topBtn.innerText = audioAlertsEnabled ? '🔔 Notifications (On)' : '🔕 Notifications (Off)';
+    }
+  }
 
   /* --- VISUAL & SYSTEM NOTIFICATIONS --- */
   function updateTabBadge() {
@@ -870,8 +995,8 @@
   }
 
   function triggerMessageAlert(senderCode, senderName, previewText) {
-    // 1. Play the 3 distinct 18.25 kHz tones (0.75s each)
-    playUltrasonicThreeToneAlert();
+    // 1. Play the 3 distinct 17,750 Hz tones (0.75s each, Gain 3.0) if enabled
+    playUltrasonicThreeToneAlert(false);
 
     // 2. Pulse outer border & show banner
     pulseAppBorder();
@@ -902,6 +1027,7 @@
 
   function openNotifInstructions() {
     unlockAudioContext();
+    syncAlertToggleUI();
     syncNotifButton();
     document.getElementById('notifModal').classList.remove('hidden');
   }
@@ -924,15 +1050,13 @@
     const perm = await Notification.requestPermission();
     syncNotifButton();
     if (perm === 'granted') {
-      showToast(myCode, 'System Alerts Enabled', 'Notifications and 18.25 kHz audio alerts are active.');
+      showToast(myCode, 'System Alerts Enabled', 'Notifications and 17,750 Hz audio alerts are active.');
     }
   }
 
   function syncNotifButton() {
-    const topBtn = document.getElementById('notifBtn');
     const modalBtn = document.getElementById('permRequestBtn');
     if ('Notification' in window && Notification.permission === 'granted') {
-      topBtn.innerText = '🔔 Notifications (On)';
       if (modalBtn) modalBtn.innerText = 'System Alerts Active ✓';
     }
   }
@@ -1581,6 +1705,7 @@
     myCode = generateEightDigits();
     document.getElementById('myCode').innerText = myCode;
     validateNameUI();
+    syncAlertToggleUI();
     syncNotifButton();
     connectBroker();
   });

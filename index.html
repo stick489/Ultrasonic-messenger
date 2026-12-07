@@ -771,7 +771,7 @@
         <div class="empty-state">
           <div class="big-icon">💬</div>
           <strong>Multi-Chat Encrypted Workspace</strong><br/>
-          Share your <strong>8-Digit Code</strong> or enter someone else's code to open a dedicated encrypted conversation. Tap <strong>🔔 Notifications</strong> at the top to view setup instructions, toggle alerts on/off, and test the 17,750 Hz 3-tone alert.
+          Share your <strong>8-Digit Code</strong> or enter someone else's code to open a dedicated encrypted conversation. Tap <strong>🔔 Notifications</strong> at the top to view setup instructions, toggle alerts on/off, and test the 17,500 Hz 3-burst alert.
         </div>
       </div>
 
@@ -787,12 +787,12 @@
 <div class="modal-backdrop hidden" id="notifModal" onclick="if(event.target===this) closeNotifInstructions()">
   <div class="modal-card">
     <h3>🔔 Notification & Audio Alert Setup</h3>
-    <p>Incoming messages trigger <strong>3 distinct tones at 17,750 Hz</strong> (0.75s each, gain 3.0) plus visual banners—even while you are viewing another tab.</p>
+    <p>Incoming messages trigger <strong>three 0.75-second bursts at 17,500 Hz</strong> (gain 3.0) plus visual banners—even while you are viewing another tab.</p>
 
     <div class="toggle-card">
       <div>
-        <strong>17,750 Hz Audio Alerts</strong>
-        <span id="audioToggleSub">Enabled • Plays 3 tones (0.75s each)</span>
+        <strong>17,500 Hz Audio Alerts</strong>
+        <span id="audioToggleSub">Enabled • Three 0.75s bursts at 17,500 Hz (Gain 3.0)</span>
       </div>
       <label class="switch">
         <input type="checkbox" id="audioAlertsToggle" checked onchange="toggleAudioAlerts()" />
@@ -807,7 +807,7 @@
       </div>
       <div class="instr-step">
         <strong>2. Keep Background Audio Active</strong>
-        Tap <em>Test 17,750 Hz Alert</em> below once to unlock Safari's background audio session—after that, alerts will still play even if you switch to another tab or page.
+        Tap <em>Test 17,500 Hz Alert</em> below once to unlock Safari's background audio session—after that, alerts will still play even if you switch to another tab or page.
       </div>
       <div class="instr-step">
         <strong>3. Optional: Add to Home Screen for Lock-Screen Banners</strong>
@@ -816,7 +816,7 @@
     </div>
 
     <div class="modal-btn-row" style="margin-bottom: 8px;">
-      <button class="emerald-btn" style="flex:1;" onclick="playUltrasonicThreeToneAlert(true)">🔊 Test 17,750 Hz Alert</button>
+      <button class="emerald-btn" style="flex:1;" onclick="playUltrasonicThreeToneAlert(true)">🔊 Test 17,500 Hz Alert</button>
       <button class="qr-trigger" style="flex:1;" id="permRequestBtn" onclick="requestSystemNotifications()">Enable System Alerts</button>
     </div>
     <button class="ghost" style="width:100%;" onclick="closeNotifInstructions()">Close Instructions</button>
@@ -853,7 +853,7 @@
   const chats = new Map();
   let activeChatCode = null;
 
-  /* --- 17,750 Hz 3-TONE ULTRASONIC AUDIO ALERT (GAIN 3.0, BACKGROUND KEEP-ALIVE) --- */
+  /* --- 17,500 Hz THREE 0.75-SECOND BURSTS (GAIN 3.0, BACKGROUND KEEP-ALIVE) --- */
   function unlockAudioContext() {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return null;
@@ -888,22 +888,23 @@
       ctx.resume().catch(() => {});
     }
 
-    // 3 distinct tones centered at 17,750 Hz, each 0.75 seconds long, Gain = 3.0
-    const frequencies = [17600, 17750, 17900];
-    const toneDuration = 0.75;
-    const gapDuration = 0.12;
+    // Three 0.75-second bursts at 17,500 Hz with Gain = 3.0
+    const burstCount = 3;
+    const frequency = 17500;
+    const burstDuration = 0.75;
+    const gapDuration = 0.15;
     const targetGain = 3.0;
     const now = ctx.currentTime + 0.02;
 
-    frequencies.forEach((freq, idx) => {
-      const start = now + idx * (toneDuration + gapDuration);
-      const end = start + toneDuration;
+    for (let i = 0; i < burstCount; i++) {
+      const start = now + i * (burstDuration + gapDuration);
+      const end = start + burstDuration;
 
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
 
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, start);
+      osc.frequency.setValueAtTime(frequency, start);
 
       // Smooth 20ms ramp up to Gain 3.0 and ramp down to prevent speaker pops
       gain.gain.setValueAtTime(0.0001, start);
@@ -916,7 +917,7 @@
 
       osc.start(start);
       osc.stop(end + 0.01);
-    });
+    }
   }
 
   // Unlock background AudioContext on first user interaction
@@ -949,7 +950,7 @@
     if (checkbox) checkbox.checked = audioAlertsEnabled;
     if (sub) {
       sub.innerText = audioAlertsEnabled
-        ? 'Enabled • Plays 3 tones at 17,750 Hz (Gain 3.0)'
+        ? 'Enabled • Three 0.75s bursts at 17,500 Hz (Gain 3.0)'
         : 'Off • Visual banners only';
     }
     if (topBtn) {
@@ -995,7 +996,7 @@
   }
 
   function triggerMessageAlert(senderCode, senderName, previewText) {
-    // 1. Play the 3 distinct 17,750 Hz tones (0.75s each, Gain 3.0) if enabled
+    // 1. Play three 0.75s bursts at 17,500 Hz (Gain 3.0) if enabled
     playUltrasonicThreeToneAlert(false);
 
     // 2. Pulse outer border & show banner
@@ -1050,7 +1051,7 @@
     const perm = await Notification.requestPermission();
     syncNotifButton();
     if (perm === 'granted') {
-      showToast(myCode, 'System Alerts Enabled', 'Notifications and 17,750 Hz audio alerts are active.');
+      showToast(myCode, 'System Alerts Enabled', 'Notifications and 17,500 Hz audio bursts are active.');
     }
   }
 

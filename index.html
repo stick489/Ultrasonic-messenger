@@ -559,7 +559,7 @@
       border: 1px solid var(--border-glow);
       border-radius: 18px;
       padding: 22px;
-      max-width: 430px;
+      max-width: 440px;
       width: 100%;
       text-align: center;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
@@ -603,7 +603,7 @@
       margin-bottom: 14px;
     }
 
-    /* Toggle Switch */
+    /* Toggle Switch & Topic Box */
     .toggle-card {
       background: rgba(30, 41, 59, 0.75);
       border: 1px solid var(--border-glow);
@@ -613,7 +613,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       text-align: left;
     }
     .toggle-card strong {
@@ -624,6 +624,29 @@
     .toggle-card span {
       font-size: 11.5px;
       color: var(--muted);
+    }
+    .topic-box {
+      background: rgba(6, 9, 19, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 14px;
+      text-align: left;
+    }
+    .topic-box label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .topic-row {
+      display: flex;
+      gap: 6px;
+    }
+    .topic-row input {
+      font-family: monospace;
+      color: var(--emerald);
+      font-size: 12.5px;
     }
     .switch {
       position: relative;
@@ -706,7 +729,7 @@
     </div>
 
     <div class="top-actions">
-      <button class="ghost" id="notifBtn" onclick="openNotifInstructions()">🔔 Notifications (On)</button>
+      <button class="ghost" id="notifBtn" onclick="openNotifInstructions()">🔔 Push Alerts (On)</button>
       <button class="qr-trigger" onclick="openQrModal()">📲 Share App QR</button>
       <div class="status-pill">
         <span id="statusDot" class="dot"></span>
@@ -771,7 +794,7 @@
         <div class="empty-state">
           <div class="big-icon">💬</div>
           <strong>Multi-Chat Encrypted Workspace</strong><br/>
-          Share your <strong>8-Digit Code</strong> or enter someone else's code to open a dedicated encrypted conversation. Tap <strong>🔔 Notifications</strong> at the top to view setup instructions, toggle alerts on/off, and test the 17,500 Hz 3-burst alert.
+          Share your <strong>8-Digit Code</strong> or enter someone else's code to open a dedicated encrypted conversation. Tap <strong>🔔 Push Alerts</strong> at the top to connect the free <strong>ntfy</strong> app so you get notified even when Safari is closed.
         </div>
       </div>
 
@@ -783,43 +806,51 @@
   </div>
 </div>
 
-<!-- Notifications Instructions & Settings Modal -->
+<!-- ntfy Push Notifications Modal -->
 <div class="modal-backdrop hidden" id="notifModal" onclick="if(event.target===this) closeNotifInstructions()">
   <div class="modal-card">
-    <h3>🔔 Notification & Audio Alert Setup</h3>
-    <p>Incoming messages trigger <strong>three 0.75-second bursts at 17,500 Hz</strong> (gain 3.0) plus visual banners—even while you are viewing another tab.</p>
+    <h3>🔔 Push Notifications via ntfy</h3>
+    <p>Get instant lock-screen alerts on your iPad or phone <strong>even when this website is closed</strong> using the free <strong>ntfy</strong> app—without revealing your message text.</p>
 
     <div class="toggle-card">
       <div>
-        <strong>17,500 Hz Audio Alerts</strong>
-        <span id="audioToggleSub">Enabled • Three 0.75s bursts at 17,500 Hz (Gain 3.0)</span>
+        <strong>Receive ntfy Push Alerts</strong>
+        <span id="ntfyToggleSub">Enabled • Shares your topic with chat partners</span>
       </div>
       <label class="switch">
-        <input type="checkbox" id="audioAlertsToggle" checked onchange="toggleAudioAlerts()" />
+        <input type="checkbox" id="ntfyAlertsToggle" checked onchange="toggleNtfyAlerts()" />
         <span class="slider"></span>
       </label>
     </div>
 
+    <div class="topic-box">
+      <label>Your Private ntfy Topic Name (Subscribe to this in the ntfy app)</label>
+      <div class="topic-row">
+        <input type="text" id="myNtfyTopicInput" maxlength="40" oninput="saveCustomNtfyTopic()" />
+        <button class="ghost" onclick="copyNtfyTopic()">Copy</button>
+        <button class="ghost" onclick="regenerateNtfyTopic()">New</button>
+      </div>
+    </div>
+
     <div class="instr-list">
       <div class="instr-step">
-        <strong>1. Turn Your Audio Up & Check Silent / Do Not Disturb</strong>
-        Turn your iPad volume up a bit using the side volume buttons, and open Control Center to make sure <strong>Silent Mode</strong> (bell icon) and <strong>Do Not Disturb / Focus</strong> are turned off so alerts can play.
+        <strong>Step 1: Install the Free "ntfy" App</strong>
+        Download <strong>ntfy</strong> from the App Store (iPad/iPhone) or Google Play (Android). No account or sign-up is required.
       </div>
       <div class="instr-step">
-        <strong>2. Keep Background Audio Active</strong>
-        Tap <em>Test 17,500 Hz Alert</em> below once to unlock Safari's background audio session—after that, alerts will still play even if you switch to another tab or page.
+        <strong>Step 2: Subscribe to Your Topic</strong>
+        Open the <strong>ntfy</strong> app, tap <strong>+</strong> (Subscribe to topic), paste your private topic name shown above, and tap <strong>Subscribe</strong>.
       </div>
       <div class="instr-step">
-        <strong>3. Optional: Add to Home Screen for Lock-Screen Banners</strong>
-        In Safari, tap <strong>Share → Add to Home Screen → Add</strong>, open from your Home Screen, and tap <em>Enable System Alerts</em> below.
+        <strong>Step 3: Automatic Alerts from Partners</strong>
+        When someone connects with your 8-digit code, your topic is shared automatically. Whenever they send you a message, you'll get a push notification saying who messaged you.
       </div>
     </div>
 
     <div class="modal-btn-row" style="margin-bottom: 8px;">
-      <button class="emerald-btn" style="flex:1;" onclick="playUltrasonicThreeToneAlert(true)">🔊 Test 17,500 Hz Alert</button>
-      <button class="qr-trigger" style="flex:1;" id="permRequestBtn" onclick="requestSystemNotifications()">Enable System Alerts</button>
+      <button class="emerald-btn" style="flex:1;" onclick="sendTestNtfyNotification()">📲 Send Test Notification</button>
     </div>
-    <button class="ghost" style="width:100%;" onclick="closeNotifInstructions()">Close Instructions</button>
+    <button class="ghost" style="width:100%;" onclick="closeNotifInstructions()">Close</button>
   </div>
 </div>
 
@@ -841,124 +872,161 @@
   const BASE_TITLE = 'Ultrasonic Messenger';
   const BROKER_URL = 'wss://broker.emqx.io:8084/mqtt';
   const TOPIC_PREFIX = 'vig8_chat_room/';
+  const NTFY_BASE = 'https://ntfy.sh/';
 
   let ws = null;
   let pingTimer = null;
   let myCode = '';
   let rxBuffer = new Uint8Array(0);
-  let audioCtx = null;
-  let keepAliveStarted = false;
-  let audioAlertsEnabled = localStorage.getItem('ultrasonic_alerts_enabled') !== 'false';
+  let ntfyEnabled = localStorage.getItem('ultrasonic_ntfy_enabled') !== 'false';
+  let myNtfyTopic = '';
 
+  // Multi-chat state: Map of partnerCode -> { code, name, ntfyTopic, messages: [], unread: 0, retryTimer: null }
   const chats = new Map();
   let activeChatCode = null;
 
-  /* --- 17,500 Hz THREE 0.75-SECOND BURSTS (GAIN 3.0, BACKGROUND KEEP-ALIVE) --- */
-  function unlockAudioContext() {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) return null;
-    if (!audioCtx) {
-      audioCtx = new AudioContextClass();
-    }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume().catch(() => {});
-    }
-    // Keep audio session active in background tabs so alerts play even when not on the page
-    if (!keepAliveStarted && audioCtx) {
-      keepAliveStarted = true;
-      try {
-        const silentOsc = audioCtx.createOscillator();
-        const silentGain = audioCtx.createGain();
-        silentOsc.frequency.value = 20;
-        silentGain.gain.value = 0.00001;
-        silentOsc.connect(silentGain);
-        silentGain.connect(audioCtx.destination);
-        silentOsc.start();
-      } catch {}
-    }
-    return audioCtx;
+  /* --- NTFY PUSH NOTIFICATION ENGINE --- */
+  function generateRandomSuffix() {
+    const arr = new Uint32Array(1);
+    crypto.getRandomValues(arr);
+    return arr[0].toString(36).slice(0, 5);
   }
 
-  function playUltrasonicThreeToneAlert(forcePreview = false) {
-    if (!audioAlertsEnabled && !forcePreview) return;
-    const ctx = unlockAudioContext();
-    if (!ctx) return;
+  function sanitizeTopic(raw) {
+    return (raw || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+  }
 
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
+  function initMyNtfyTopic() {
+    const saved = sanitizeTopic(localStorage.getItem('ultrasonic_ntfy_topic'));
+    if (saved && saved.length >= 6) {
+      myNtfyTopic = saved;
+    } else {
+      myNtfyTopic = `ultrasonic-${myCode}-${generateRandomSuffix()}`;
+      localStorage.setItem('ultrasonic_ntfy_topic', myNtfyTopic);
     }
+    const input = document.getElementById('myNtfyTopicInput');
+    if (input) input.value = myNtfyTopic;
+  }
 
-    // Three 0.75-second bursts at 17,500 Hz with Gain = 3.0
-    const burstCount = 3;
-    const frequency = 17500;
-    const burstDuration = 0.75;
-    const gapDuration = 0.15;
-    const targetGain = 3.0;
-    const now = ctx.currentTime + 0.02;
-
-    for (let i = 0; i < burstCount; i++) {
-      const start = now + i * (burstDuration + gapDuration);
-      const end = start + burstDuration;
-
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(frequency, start);
-
-      // Smooth 20ms ramp up to Gain 3.0 and ramp down to prevent speaker pops
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(targetGain, start + 0.02);
-      gain.gain.setValueAtTime(targetGain, end - 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, end);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start(start);
-      osc.stop(end + 0.01);
+  function saveCustomNtfyTopic() {
+    const input = document.getElementById('myNtfyTopicInput');
+    const clean = sanitizeTopic(input.value);
+    input.value = clean;
+    if (clean.length >= 4) {
+      myNtfyTopic = clean;
+      localStorage.setItem('ultrasonic_ntfy_topic', myNtfyTopic);
+      broadcastMyNtfyTopic();
     }
   }
 
-  // Unlock background AudioContext on first user interaction
-  ['touchstart', 'click', 'keydown'].forEach(evtName => {
-    window.addEventListener(evtName, unlockAudioContext, { once: true, passive: true });
-  });
-
-  // Resume AudioContext if tab visibility changes while an alert arrives
-  document.addEventListener('visibilitychange', () => {
-    if (audioCtx && audioCtx.state === 'suspended') {
-      audioCtx.resume().catch(() => {});
-    }
-  });
-
-  function toggleAudioAlerts() {
-    const checkbox = document.getElementById('audioAlertsToggle');
-    audioAlertsEnabled = checkbox.checked;
-    localStorage.setItem('ultrasonic_alerts_enabled', String(audioAlertsEnabled));
-    syncAlertToggleUI();
-    if (audioAlertsEnabled) {
-      unlockAudioContext();
-    }
+  function regenerateNtfyTopic() {
+    myNtfyTopic = `ultrasonic-${myCode}-${generateRandomSuffix()}`;
+    localStorage.setItem('ultrasonic_ntfy_topic', myNtfyTopic);
+    document.getElementById('myNtfyTopicInput').value = myNtfyTopic;
+    broadcastMyNtfyTopic();
+    showToast(myCode, 'New ntfy Topic Created', `Subscribe to ${myNtfyTopic} in the ntfy app.`);
   }
 
-  function syncAlertToggleUI() {
-    const checkbox = document.getElementById('audioAlertsToggle');
-    const sub = document.getElementById('audioToggleSub');
+  function toggleNtfyAlerts() {
+    ntfyEnabled = document.getElementById('ntfyAlertsToggle').checked;
+    localStorage.setItem('ultrasonic_ntfy_enabled', String(ntfyEnabled));
+    syncNtfyUI();
+    broadcastMyNtfyTopic();
+  }
+
+  function syncNtfyUI() {
+    const checkbox = document.getElementById('ntfyAlertsToggle');
+    const sub = document.getElementById('ntfyToggleSub');
     const topBtn = document.getElementById('notifBtn');
 
-    if (checkbox) checkbox.checked = audioAlertsEnabled;
+    if (checkbox) checkbox.checked = ntfyEnabled;
     if (sub) {
-      sub.innerText = audioAlertsEnabled
-        ? 'Enabled • Three 0.75s bursts at 17,500 Hz (Gain 3.0)'
-        : 'Off • Visual banners only';
+      sub.innerText = ntfyEnabled
+        ? 'Enabled • Shares your topic with chat partners'
+        : 'Off • Partners will not send push alerts';
     }
     if (topBtn) {
-      topBtn.innerText = audioAlertsEnabled ? '🔔 Notifications (On)' : '🔕 Notifications (Off)';
+      topBtn.innerText = ntfyEnabled ? '🔔 Push Alerts (On)' : '🔕 Push Alerts (Off)';
     }
   }
 
-  /* --- VISUAL & SYSTEM NOTIFICATIONS --- */
+  function getOutgoingNtfyTopic() {
+    return ntfyEnabled && myNtfyTopic ? myNtfyTopic : '';
+  }
+
+  function broadcastMyNtfyTopic() {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    const mySafeName = getSafeDisplayName(document.getElementById('displayName').value, myCode);
+    for (const targetCode of chats.keys()) {
+      sendPublishPacket(
+        TOPIC_PREFIX + targetCode,
+        JSON.stringify({ type: 'ACK', from: myCode, name: mySafeName, ntfy: getOutgoingNtfyTopic() })
+      );
+    }
+  }
+
+  async function pushToPartnerNtfy(partnerNtfyTopic, senderName, senderCode, isNewChat = false) {
+    const cleanTopic = sanitizeTopic(partnerNtfyTopic);
+    if (!cleanTopic) return;
+
+    const title = isNewChat
+      ? `New Chat from ${senderName}`
+      : `New Message from ${senderName}`;
+    const body = `${senderName} (#${senderCode}) sent you an encrypted message in Ultrasonic Messenger.`;
+
+    try {
+      await fetch(NTFY_BASE + encodeURIComponent(cleanTopic), {
+        method: 'POST',
+        headers: {
+          'Title': title,
+          'Tags': 'speech_balloon',
+          'Click': APP_URL
+        },
+        body
+      });
+    } catch {}
+  }
+
+  async function sendTestNtfyNotification() {
+    const cleanTopic = sanitizeTopic(myNtfyTopic);
+    if (!cleanTopic) {
+      alert('Enter a valid topic name first.');
+      return;
+    }
+    try {
+      await fetch(NTFY_BASE + encodeURIComponent(cleanTopic), {
+        method: 'POST',
+        headers: {
+          'Title': 'Ultrasonic Messenger Test',
+          'Tags': 'white_check_mark',
+          'Click': APP_URL
+        },
+        body: 'Push notifications are working! You will get alerted here when someone messages you.'
+      });
+      showToast(myCode, 'Test Sent to ntfy', `Sent to topic: ${cleanTopic}`);
+    } catch {
+      alert('Could not reach ntfy.sh — check your network connection.');
+    }
+  }
+
+  async function copyNtfyTopic() {
+    if (!myNtfyTopic) return;
+    try {
+      await navigator.clipboard.writeText(myNtfyTopic);
+      showToast(myCode, 'Topic Copied', myNtfyTopic);
+    } catch {}
+  }
+
+  function openNotifInstructions() {
+    syncNtfyUI();
+    document.getElementById('notifModal').classList.remove('hidden');
+  }
+
+  function closeNotifInstructions() {
+    document.getElementById('notifModal').classList.add('hidden');
+  }
+
+  /* --- SILENT VISUAL IN-APP NOTIFICATIONS --- */
   function updateTabBadge() {
     let totalUnread = 0;
     for (const chat of chats.values()) {
@@ -985,7 +1053,7 @@
       <div class="toast-body">${escapeHtml(bodyText)}</div>
     `;
     toast.onclick = () => {
-      selectChat(senderCode);
+      if (chats.has(senderCode)) selectChat(senderCode);
       toast.remove();
     };
     container.appendChild(toast);
@@ -995,11 +1063,7 @@
     }, 4500);
   }
 
-  function triggerMessageAlert(senderCode, senderName, previewText) {
-    // 1. Play three 0.75s bursts at 17,500 Hz (Gain 3.0) if enabled
-    playUltrasonicThreeToneAlert(false);
-
-    // 2. Pulse outer border & show banner
+  function triggerVisualAlert(senderCode, senderName, previewText) {
     pulseAppBorder();
     const isMobileSidebarOpen = window.innerWidth <= 720 && !document.getElementById('sidebarPane').classList.contains('mobile-hidden');
     const isViewingDifferentChat = activeChatCode !== senderCode || isMobileSidebarOpen;
@@ -1007,59 +1071,7 @@
     if (isViewingDifferentChat || document.hidden) {
       showToast(senderCode, senderName, previewText);
     }
-
-    // 3. System notification if permitted (when installed to Home Screen or on desktop)
-    if ('Notification' in window && Notification.permission === 'granted' && (document.hidden || isViewingDifferentChat)) {
-      try {
-        const n = new Notification(senderName, {
-          body: previewText,
-          tag: 'chat-' + senderCode
-        });
-        n.onclick = () => {
-          window.focus();
-          selectChat(senderCode);
-          n.close();
-        };
-      } catch {}
-    }
-
     updateTabBadge();
-  }
-
-  function openNotifInstructions() {
-    unlockAudioContext();
-    syncAlertToggleUI();
-    syncNotifButton();
-    document.getElementById('notifModal').classList.remove('hidden');
-  }
-
-  function closeNotifInstructions() {
-    document.getElementById('notifModal').classList.add('hidden');
-  }
-
-  async function requestSystemNotifications() {
-    unlockAudioContext();
-    const permBtn = document.getElementById('permRequestBtn');
-    if (!('Notification' in window)) {
-      permBtn.innerText = 'Add to Home Screen First';
-      return;
-    }
-    if (Notification.permission === 'granted') {
-      permBtn.innerText = 'System Alerts Active ✓';
-      return;
-    }
-    const perm = await Notification.requestPermission();
-    syncNotifButton();
-    if (perm === 'granted') {
-      showToast(myCode, 'System Alerts Enabled', 'Notifications and 17,500 Hz audio bursts are active.');
-    }
-  }
-
-  function syncNotifButton() {
-    const modalBtn = document.getElementById('permRequestBtn');
-    if ('Notification' in window && Notification.permission === 'granted') {
-      if (modalBtn) modalBtn.innerText = 'System Alerts Active ✓';
-    }
   }
 
   /* --- SELF-CONTAINED ISO/IEC 18004 QR GENERATOR (For App URL) --- */
@@ -1354,18 +1366,20 @@
   }
 
   /* --- MULTI-CHAT MANAGEMENT --- */
-  function getOrCreateChat(code, name) {
+  function getOrCreateChat(code, name, partnerNtfy) {
     if (!chats.has(code)) {
       chats.set(code, {
         code,
         name: getSafeDisplayName(name, code),
+        ntfyTopic: sanitizeTopic(partnerNtfy),
         messages: [],
         unread: 0,
         retryTimer: null
       });
-    } else if (name) {
+    } else {
       const c = chats.get(code);
-      c.name = getSafeDisplayName(name, code);
+      if (name) c.name = getSafeDisplayName(name, code);
+      if (typeof partnerNtfy === 'string') c.ntfyTopic = sanitizeTopic(partnerNtfy);
     }
     return chats.get(code);
   }
@@ -1418,6 +1432,7 @@
       const lastMsg = chat.messages[chat.messages.length - 1];
       const preview = lastMsg ? lastMsg.text : 'Connected • Say hello';
       const initial = chat.name.charAt(0).toUpperCase();
+      const pushIcon = chat.ntfyTopic ? ' 🔔' : '';
 
       const item = document.createElement('div');
       item.className = 'chat-item' + (activeChatCode === code ? ' active' : '');
@@ -1426,7 +1441,7 @@
         <div class="avatar">${escapeHtml(initial)}</div>
         <div class="chat-item-info">
           <div class="chat-item-top">
-            <span class="chat-item-name">${escapeHtml(chat.name)}</span>
+            <span class="chat-item-name">${escapeHtml(chat.name)}${pushIcon}</span>
             <span class="chat-item-code">#${escapeHtml(code)}</span>
           </div>
           <div class="chat-item-preview">${escapeHtml(preview)}</div>
@@ -1442,7 +1457,8 @@
     if (!chat) return;
 
     document.getElementById('activeChatTitle').innerText = chat.name;
-    document.getElementById('activeChatSub').innerText = `Direct Encrypted Session • ID #${chat.code}`;
+    const ntfyBadge = chat.ntfyTopic ? ' • Push Alerts Active 🔔' : '';
+    document.getElementById('activeChatSub').innerText = `Direct Encrypted Session • ID #${chat.code}${ntfyBadge}`;
 
     const area = document.getElementById('messagesArea');
     area.innerHTML = '';
@@ -1583,19 +1599,22 @@
 
     const senderCode = data.from;
     const isNew = !chats.has(senderCode);
-    const chat = getOrCreateChat(senderCode, data.name);
+    const chat = getOrCreateChat(senderCode, data.name, data.ntfy);
 
     if (data.type === 'HELLO') {
       if (isNew) {
         pushChatMessage(senderCode, { type: 'system', text: `${chat.name} (#${senderCode}) joined the chat.` });
-        triggerMessageAlert(senderCode, chat.name, 'Started a new encrypted chat with you');
+        triggerVisualAlert(senderCode, chat.name, 'Started a new encrypted chat with you');
       }
       if (!activeChatCode) selectChat(senderCode);
       else renderChatList();
 
       setStatus('connected', `${chats.size} Active`);
       const mySafeName = getSafeDisplayName(document.getElementById('displayName').value, myCode);
-      sendPublishPacket(TOPIC_PREFIX + senderCode, JSON.stringify({ type: 'ACK', from: myCode, name: mySafeName }));
+      sendPublishPacket(
+        TOPIC_PREFIX + senderCode,
+        JSON.stringify({ type: 'ACK', from: myCode, name: mySafeName, ntfy: getOutgoingNtfyTopic() })
+      );
     } else if (data.type === 'ACK') {
       clearInterval(chat.retryTimer);
       setStatus('connected', `${chats.size} Active`);
@@ -1615,7 +1634,7 @@
         meta: `Decrypted [${key}] • ${data.cipher}`
       });
       if (!activeChatCode) selectChat(senderCode);
-      triggerMessageAlert(senderCode, chat.name, decrypted);
+      triggerVisualAlert(senderCode, chat.name, decrypted);
       setStatus('connected', `${chats.size} Active`);
     }
   }
@@ -1651,7 +1670,10 @@
     const mySafeName = getSafeDisplayName(rawName, myCode);
     clearInterval(chat.retryTimer);
     const sendHello = () => {
-      sendPublishPacket(TOPIC_PREFIX + target, JSON.stringify({ type: 'HELLO', from: myCode, name: mySafeName }));
+      sendPublishPacket(
+        TOPIC_PREFIX + target,
+        JSON.stringify({ type: 'HELLO', from: myCode, name: mySafeName, ntfy: getOutgoingNtfyTopic() })
+      );
     };
     sendHello();
     chat.retryTimer = setInterval(sendHello, 2000);
@@ -1674,11 +1696,23 @@
     const mySafeName = getSafeDisplayName(rawName, myCode);
     const key = getValidKey();
     const encrypted = vigenereAscii(raw, key, false);
+    const targetChat = chats.get(activeChatCode);
 
     sendPublishPacket(
       TOPIC_PREFIX + activeChatCode,
-      JSON.stringify({ type: 'MSG', from: myCode, name: mySafeName, cipher: encrypted })
+      JSON.stringify({
+        type: 'MSG',
+        from: myCode,
+        name: mySafeName,
+        ntfy: getOutgoingNtfyTopic(),
+        cipher: encrypted
+      })
     );
+
+    // Send push alert to the partner's ntfy topic (without exposing message content)
+    if (targetChat && targetChat.ntfyTopic) {
+      pushToPartnerNtfy(targetChat.ntfyTopic, mySafeName, myCode, false);
+    }
 
     pushChatMessage(activeChatCode, {
       type: 'sent',
@@ -1705,9 +1739,9 @@
   window.addEventListener('load', () => {
     myCode = generateEightDigits();
     document.getElementById('myCode').innerText = myCode;
+    initMyNtfyTopic();
     validateNameUI();
-    syncAlertToggleUI();
-    syncNotifButton();
+    syncNtfyUI();
     connectBroker();
   });
 </script>

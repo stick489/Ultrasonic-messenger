@@ -6,360 +6,349 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Ultrasonic Chat" />
-  <title>Ultrasonic Messenger — P2P Encrypted Multi-Chat & Groups</title>
+  <title>Ultrasonic Messenger</title>
   <style>
     :root {
-      --bg-deep: #09090b;
-      --bg-panel: rgba(20, 20, 23, 0.88);
-      --bg-sidebar: rgba(15, 15, 18, 0.85);
-      --bg-card: rgba(34, 34, 39, 0.65);
-      --bg-elevated: #222226;
-      --bg-input: #111114;
-      --border: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.16);
-      --accent: #f4f4f5;
-      --accent-soft: rgba(255, 255, 255, 0.1);
-      --silver: #d4d4d8;
-      --muted: #8e8e98;
-      --text: #f4f4f5;
-      --online-dot: #d4d4d8;
-      --danger-soft: rgba(220, 38, 38, 0.14);
+      --rail-bg: #101c19;
+      --sidebar-bg: #161d1c;
+      --chat-bg: #1c2221;
+      --header-bg: #1c2221;
+      --input-pill: #252c2b;
+      --bubble-received: #262e2c;
+      --bubble-sent: #19b86b;
+      --bubble-sent-hover: #1ed17a;
+      --active-item-bg: rgba(25, 184, 107, 0.14);
+      --active-item-border: rgba(25, 184, 107, 0.28);
+      --icon-btn-bg: rgba(25, 184, 107, 0.16);
+      --border: rgba(255, 255, 255, 0.06);
+      --border-strong: rgba(255, 255, 255, 0.12);
+      --text: #f3f5f4;
+      --muted: #8b9693;
+      --emerald: #19b86b;
+      --danger-soft: rgba(239, 68, 68, 0.14);
       --danger-text: #fca5a5;
     }
+
     * { box-sizing: border-box; }
+
     body {
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
-      background:
-        radial-gradient(circle at 20% 0%, rgba(255, 255, 255, 0.045), transparent 45%),
-        radial-gradient(circle at 80% 100%, rgba(161, 161, 170, 0.04), transparent 45%),
-        var(--bg-deep);
+      background: #0d1211;
       color: var(--text);
       margin: 0;
-      padding: 14px;
+      padding: 0;
       height: 100vh;
-      display: flex;
-      justify-content: center;
-      align-items: center;
+      overflow: hidden;
       -webkit-font-smoothing: antialiased;
     }
 
+    /* Full-bleed 3-Column App Shell */
     .app-shell {
       width: 100%;
-      max-width: 1060px;
-      height: 94vh;
-      max-height: 860px;
-      background: var(--bg-panel);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      border: 1px solid var(--border);
-      border-radius: 24px;
-      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-      display: flex;
-      flex-direction: column;
+      height: 100vh;
+      display: grid;
+      grid-template-columns: 64px 310px 1fr;
+      background: var(--chat-bg);
       overflow: hidden;
-      transition: box-shadow 0.35s ease, border-color 0.35s ease;
+      transition: box-shadow 0.3s ease;
     }
     .app-shell.pulse-alert {
-      border-color: rgba(255, 255, 255, 0.32);
-      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.85), 0 0 0 2px rgba(255, 255, 255, 0.2);
+      box-shadow: inset 0 0 0 2px var(--emerald);
     }
 
-    /* Top Navigation Bar */
-    .topbar {
-      padding: 14px 20px;
-      background: rgba(14, 14, 17, 0.92);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .brand-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 12px;
-      background: linear-gradient(145deg, #3f3f46, #18181b);
-      border: 1px solid var(--border-strong);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      color: #fafafa;
-      font-size: 16px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-    }
-    .brand h1 {
-      margin: 0;
-      font-size: 15px;
-      font-weight: 700;
-      letter-spacing: 0.3px;
-      color: #fafafa;
-    }
-    .brand span {
-      display: block;
-      font-size: 11.5px;
-      color: var(--muted);
-    }
-
-    .top-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .status-pill {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      padding: 6px 13px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--silver);
-    }
-    .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #71717a;
-    }
-    .dot.ready { background: #d4d4d8; box-shadow: 0 0 8px rgba(212, 212, 216, 0.45); }
-    .dot.connected { background: #fafafa; box-shadow: 0 0 10px rgba(255, 255, 255, 0.6); }
-    .dot.error { background: #ef4444; }
-
-    /* Floating Toast Notifications */
-    .toast-container {
-      position: fixed;
-      top: 18px;
-      right: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      z-index: 200;
-      max-width: 330px;
-      width: calc(100% - 36px);
-      pointer-events: none;
-    }
-    .toast {
-      pointer-events: auto;
-      background: rgba(24, 24, 28, 0.96);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid var(--border-strong);
-      border-left: 3px solid #e4e4e7;
-      border-radius: 16px;
-      padding: 12px 15px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.8);
-      cursor: pointer;
-      animation: slideInToast 0.24s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    @keyframes slideInToast {
-      from { opacity: 0; transform: translateY(-10px) scale(0.98); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    .toast-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12px;
-      font-weight: 600;
-      color: #fafafa;
-      margin-bottom: 4px;
-    }
-    .toast-body {
-      font-size: 13px;
-      color: var(--muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    /* Main Split Layout */
-    .workspace {
-      flex: 1;
-      display: grid;
-      grid-template-columns: 325px 1fr;
-      overflow: hidden;
-    }
-    @media (max-width: 720px) {
-      .workspace {
+    @media (max-width: 760px) {
+      .app-shell {
         grid-template-columns: 1fr;
+        grid-template-rows: 1fr 58px;
+      }
+      .nav-rail {
+        order: 2;
+        flex-direction: row !important;
+        justify-content: space-around;
+        padding: 0 10px !important;
+        border-right: none !important;
+        border-top: 1px solid var(--border);
+      }
+      .rail-top, .rail-bottom {
+        flex-direction: row !important;
+        gap: 14px !important;
+      }
+      .sidebar {
+        order: 1;
+      }
+      .chat-pane {
+        order: 1;
+        grid-row: 1 / 3;
+        z-index: 10;
       }
       .sidebar.mobile-hidden { display: none; }
       .chat-pane.mobile-hidden { display: none; }
     }
 
-    /* Left Sidebar */
-    .sidebar {
+    /* 1. Far-Left Navigation Rail */
+    .nav-rail {
+      background: var(--rail-bg);
       border-right: 1px solid var(--border);
-      background: var(--bg-sidebar);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 0;
+      z-index: 5;
+    }
+    .rail-top, .rail-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .rail-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      padding: 0;
+      transition: background 0.18s ease, color 0.18s ease, transform 0.1s ease;
+    }
+    .rail-btn:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+    }
+    .rail-btn.active {
+      background: var(--icon-btn-bg);
+      color: var(--emerald);
+    }
+    .rail-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .rail-btn.active svg {
+      fill: currentColor;
+      fill-opacity: 0.18;
+    }
+
+    .rail-status-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 9.5px;
+      color: var(--muted);
+      text-align: center;
+    }
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #64748b;
+      transition: background 0.25s, box-shadow 0.25s;
+    }
+    .status-dot.ready, .status-dot.connected {
+      background: var(--emerald);
+      box-shadow: 0 0 10px rgba(25, 184, 107, 0.65);
+    }
+    .status-dot.error {
+      background: #ef4444;
+    }
+
+    .rail-avatar-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #25332f;
+      border: 1.5px solid var(--border-strong);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: border-color 0.2s, transform 0.1s;
+    }
+    .rail-avatar-btn:hover {
+      border-color: var(--emerald);
+    }
+    .rail-avatar-btn.signed-in {
+      border-color: var(--emerald);
+      background: rgba(25, 184, 107, 0.18);
+      color: #fff;
+    }
+
+    /* 2. Middle Sidebar ("Chats") */
+    .sidebar {
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
       overflow: hidden;
     }
-    .identity-card {
-      padding: 16px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .id-banner {
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
-      border: 1px solid var(--border-strong);
-      border-radius: 14px;
-      padding: 10px 14px;
+    .sidebar-header {
+      padding: 20px 20px 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
-    .id-banner small {
-      display: block;
-      font-size: 10px;
-      text-transform: uppercase;
-      letter-spacing: 0.9px;
-      color: var(--muted);
-      margin-bottom: 2px;
-    }
-    .id-digits {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 18px;
+    .sidebar-header h2 {
+      margin: 0;
+      font-size: 22px;
       font-weight: 700;
-      letter-spacing: 2px;
-      color: #fafafa;
+      letter-spacing: -0.3px;
+      color: #ffffff;
+    }
+    .code-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(25, 184, 107, 0.12);
+      border: 1px solid rgba(25, 184, 107, 0.25);
+      color: var(--emerald);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.18s;
+    }
+    .code-chip:hover {
+      background: rgba(25, 184, 107, 0.22);
     }
 
-    .mini-grid {
-      display: grid;
-      grid-template-columns: 1.35fr 0.85fr;
-      gap: 9px;
-    }
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      text-align: left;
-    }
-    .field label {
-      font-size: 11px;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-    }
-    input[type="text"], input[type="password"] {
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 9px 12px;
-      border-radius: 12px;
-      font-size: 13px;
-      font-weight: 500;
-      width: 100%;
-      outline: none;
-      transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
-    }
-    input[type="text"]::placeholder, input[type="password"]::placeholder {
-      color: #52525b;
-    }
-    input[type="text"]:focus, input[type="password"]:focus {
-      border-color: rgba(255, 255, 255, 0.35);
-      background: #141418;
-      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06);
-    }
-    input.key-input {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      text-transform: uppercase;
-      letter-spacing: 2px;
-      color: #e4e4e7;
-      text-align: center;
-    }
-    input.code-input {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      letter-spacing: 1.5px;
-    }
-
-    .new-chat-box {
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--border);
+    .sidebar-controls {
+      padding: 0 16px 14px;
       display: flex;
       flex-direction: column;
       gap: 8px;
+      border-bottom: 1px solid var(--border);
     }
-    .new-chat-row {
+    .name-row {
       display: flex;
-      gap: 7px;
+      align-items: center;
+      background: var(--input-pill);
+      border-radius: 999px;
+      padding: 2px 12px;
+      border: 1px solid transparent;
+      transition: border-color 0.2s;
+    }
+    .name-row:focus-within {
+      border-color: rgba(25, 184, 107, 0.4);
+    }
+    .name-row input {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 12.5px;
+      padding: 7px 4px;
+      width: 100%;
+      outline: none;
+    }
+    .name-badge {
+      font-size: 10.5px;
+      color: var(--muted);
+      white-space: nowrap;
     }
 
-    .chat-list-header {
-      padding: 12px 16px 6px;
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.9px;
-      color: var(--muted);
+    .join-row {
       display: flex;
-      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
     }
+    .join-row input {
+      flex: 1;
+      background: var(--input-pill);
+      border: 1px solid transparent;
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: 0.8px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .join-row input:focus {
+      border-color: rgba(25, 184, 107, 0.4);
+    }
+    .join-row input::placeholder, .name-row input::placeholder {
+      color: #6b7673;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+      letter-spacing: 0;
+    }
+    .pill-action-btn {
+      background: var(--bubble-sent);
+      color: #062114;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .pill-action-btn:hover { background: var(--bubble-sent-hover); }
+    .pill-action-btn:active { transform: scale(0.97); }
+    .pill-action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
     .chat-list {
       flex: 1;
       overflow-y: auto;
-      padding: 6px 12px 14px;
+      padding: 12px 12px 16px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
     }
     .chat-item {
       display: flex;
       align-items: center;
-      gap: 11px;
-      padding: 11px 12px;
-      border-radius: 15px;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 14px;
       border: 1px solid transparent;
-      background: rgba(255, 255, 255, 0.02);
+      background: transparent;
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: background 0.16s ease, border-color 0.16s ease;
     }
     .chat-item:hover {
-      background: rgba(255, 255, 255, 0.05);
-      border-color: var(--border);
+      background: rgba(255, 255, 255, 0.04);
     }
     .chat-item.active {
-      background: rgba(255, 255, 255, 0.085);
-      border-color: var(--border-strong);
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+      background: var(--active-item-bg);
+      border-color: var(--active-item-border);
     }
     .avatar {
-      width: 38px;
-      height: 38px;
-      border-radius: 13px;
-      background: #27272a;
-      border: 1px solid var(--border);
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #2d3835, #1f2725);
+      border: 1px solid var(--border-strong);
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 700;
-      font-size: 14px;
-      color: #e4e4e7;
+      font-size: 15px;
+      color: #e4eae8;
       flex-shrink: 0;
     }
     .avatar.group-avatar {
-      background: #2e2e33;
-      border-color: var(--border-strong);
-      color: #fafafa;
-      font-size: 15px;
-    }
-    .chat-item.active .avatar {
-      background: #f4f4f5;
-      color: #09090b;
-      border: none;
+      background: linear-gradient(145deg, #223d33, #182b24);
+      border-color: rgba(25, 184, 107, 0.35);
+      color: var(--emerald);
+      font-size: 16px;
     }
     .chat-item-info {
       flex: 1;
@@ -369,19 +358,19 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 4px;
+      gap: 6px;
     }
     .chat-item-name {
-      font-size: 13.5px;
+      font-size: 14px;
       font-weight: 600;
-      color: #f4f4f5;
+      color: #f4f6f5;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .chat-item-code {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--muted);
     }
     .chat-item-preview {
@@ -393,58 +382,62 @@
       margin-top: 2px;
     }
     .unread-badge {
-      background: #f4f4f5;
-      color: #09090b;
+      background: var(--bubble-sent);
+      color: #052013;
       font-size: 11px;
-      font-weight: 700;
-      padding: 2px 8px;
+      font-weight: 800;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
       border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       flex-shrink: 0;
-      animation: pulseBadge 1.8s infinite;
-    }
-    @keyframes pulseBadge {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.35); }
-      50% { box-shadow: 0 0 0 5px rgba(255, 255, 255, 0); }
     }
 
-    /* Right Chat Pane */
+    /* 3. Right Active Chat Pane */
     .chat-pane {
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      background: rgba(11, 11, 14, 0.55);
+      background: var(--chat-bg);
     }
     .chat-header {
-      padding: 14px 20px;
+      height: 68px;
+      padding: 0 22px;
       border-bottom: 1px solid var(--border);
-      background: rgba(18, 18, 21, 0.72);
+      background: var(--header-bg);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
+      flex-shrink: 0;
     }
     .chat-header-left {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       min-width: 0;
     }
-    .chat-header-actions {
+    .header-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #27302e;
+      border: 1px solid var(--border-strong);
       display: flex;
       align-items: center;
-      gap: 7px;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--emerald);
       flex-shrink: 0;
-    }
-    .back-btn {
-      display: none;
-    }
-    @media (max-width: 720px) {
-      .back-btn { display: inline-flex; }
     }
     .chat-title {
       font-size: 15px;
       font-weight: 600;
-      color: #fafafa;
+      color: #ffffff;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -452,177 +445,254 @@
     .chat-subtitle {
       font-size: 11.5px;
       color: var(--muted);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       margin-top: 1px;
     }
+    .chat-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .circle-icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--icon-btn-bg);
+      border: none;
+      color: var(--emerald);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: background 0.18s, transform 0.1s;
+    }
+    .circle-icon-btn:hover {
+      background: rgba(25, 184, 107, 0.28);
+    }
+    .circle-icon-btn svg {
+      width: 17px;
+      height: 17px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .back-btn {
+      display: none;
+    }
+    @media (max-width: 760px) {
+      .back-btn { display: inline-flex; }
+    }
 
+    /* Messages Stream */
     .messages-area {
       flex: 1;
-      padding: 20px;
+      padding: 20px 24px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 8px;
     }
     .empty-state {
       margin: auto;
       text-align: center;
-      max-width: 390px;
+      max-width: 380px;
       color: var(--muted);
       font-size: 13.5px;
       line-height: 1.6;
-      background: rgba(255, 255, 255, 0.02);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 26px 24px;
     }
-    .empty-state strong {
-      color: #e4e4e7;
-    }
+    .empty-state strong { color: #e4eae8; }
     .empty-state .big-icon {
-      font-size: 32px;
-      margin-bottom: 10px;
-      opacity: 0.85;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: var(--icon-btn-bg);
+      color: var(--emerald);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      margin-bottom: 12px;
     }
 
     .msg {
-      max-width: 76%;
-      padding: 11px 15px;
+      max-width: 72%;
+      padding: 10px 15px;
       border-radius: 18px;
       font-size: 14px;
-      line-height: 1.48;
+      line-height: 1.45;
       word-wrap: break-word;
-      animation: popIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+      animation: popIn 0.16s ease-out;
     }
     @keyframes popIn {
-      from { opacity: 0; transform: translateY(6px); }
+      from { opacity: 0; transform: translateY(5px); }
       to { opacity: 1; transform: translateY(0); }
     }
     .msg.sent {
       align-self: flex-end;
-      background: #e4e4e7;
-      color: #09090b;
-      border-bottom-right-radius: 6px;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      background: var(--bubble-sent);
+      color: #ffffff;
+      border-bottom-right-radius: 5px;
+      box-shadow: 0 4px 14px rgba(25, 184, 107, 0.2);
     }
     .msg.received {
       align-self: flex-start;
-      background: #1f1f24;
-      color: #f4f4f5;
-      border: 1px solid var(--border);
-      border-bottom-left-radius: 6px;
+      background: var(--bubble-received);
+      color: #f1f4f3;
+      border-bottom-left-radius: 5px;
     }
     .msg.system {
       align-self: center;
-      max-width: 88%;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid var(--border);
+      width: 100%;
+      max-width: 100%;
+      background: transparent;
       color: var(--muted);
-      font-size: 12px;
+      font-size: 11.5px;
       text-align: center;
-      border-radius: 999px;
-      padding: 6px 16px;
+      padding: 8px 0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .msg.system::before, .msg.system::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
     }
     .msg-sender {
       font-size: 11px;
       font-weight: 700;
       margin-bottom: 3px;
-      color: #a1a1aa;
+      color: var(--emerald);
     }
     .msg.sent .msg-sender {
-      color: #3f3f46;
+      color: rgba(255, 255, 255, 0.85);
     }
-    .msg-meta {
+    .msg-time {
       font-size: 10px;
-      opacity: 0.62;
-      margin-top: 5px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      opacity: 0.72;
+      margin-top: 3px;
+      text-align: right;
     }
 
+    /* Bottom Pill Message Composer */
     .composer {
-      padding: 14px 18px;
-      border-top: 1px solid var(--border);
-      background: rgba(14, 14, 17, 0.92);
+      padding: 14px 22px 18px;
+      background: var(--chat-bg);
       display: flex;
-      gap: 10px;
+      align-items: center;
     }
-    .composer input {
+    .composer-pill {
       flex: 1;
-      padding: 12px 16px;
-      font-size: 14px;
-      border-radius: 14px;
-    }
-
-    /* Buttons */
-    button {
-      background: #f4f4f5;
-      color: #09090b;
-      border: none;
-      padding: 9px 15px;
-      border-radius: 12px;
-      font-weight: 600;
-      font-size: 12.5px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: transform 0.12s ease, background-color 0.18s ease, opacity 0.18s ease;
-    }
-    button:hover { background: #ffffff; }
-    button:active { transform: scale(0.97); }
-    button:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
-
-    button.ghost {
-      background: rgba(255, 255, 255, 0.05);
-      color: #e4e4e7;
+      display: flex;
+      align-items: center;
+      background: var(--input-pill);
       border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 8px 5px 18px;
+      transition: border-color 0.2s, box-shadow 0.2s;
     }
-    button.ghost:hover {
-      background: rgba(255, 255, 255, 0.1);
-      border-color: var(--border-strong);
+    .composer-pill:focus-within {
+      border-color: rgba(25, 184, 107, 0.45);
+      box-shadow: 0 0 0 3px rgba(25, 184, 107, 0.1);
+    }
+    .composer-pill input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 14px;
+      padding: 8px 6px;
+      outline: none;
+    }
+    .composer-pill input::placeholder {
+      color: #6b7673;
+    }
+    .send-arrow-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: transparent;
+      border: none;
+      color: var(--emerald);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: background 0.18s, transform 0.1s;
+    }
+    .send-arrow-btn:hover:not(:disabled) {
+      background: var(--icon-btn-bg);
+    }
+    .send-arrow-btn:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+    .send-arrow-btn:disabled {
+      color: #4b5553;
+      cursor: not-allowed;
+    }
+    .send-arrow-btn svg {
+      width: 19px;
+      height: 19px;
+      fill: currentColor;
     }
 
-    button.qr-trigger {
-      background: rgba(255, 255, 255, 0.08);
-      color: #fafafa;
+    /* Floating Toast Notifications */
+    .toast-container {
+      position: fixed;
+      top: 16px;
+      right: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 200;
+      max-width: 320px;
+      width: calc(100% - 36px);
+      pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto;
+      background: #202826;
       border: 1px solid var(--border-strong);
+      border-left: 3px solid var(--emerald);
+      border-radius: 14px;
+      padding: 11px 14px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65);
+      cursor: pointer;
+      animation: slideInToast 0.22s ease-out;
     }
-    button.qr-trigger:hover {
-      background: rgba(255, 255, 255, 0.14);
+    @keyframes slideInToast {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-
-    button.purple-btn {
-      background: #27272a;
-      color: #f4f4f5;
-      border: 1px solid var(--border-strong);
-    }
-    button.purple-btn:hover {
-      background: #323237;
-    }
-
-    button.emerald-btn {
-      background: #f4f4f5;
-      color: #09090b;
+    .toast-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
       font-weight: 700;
+      color: var(--emerald);
+      margin-bottom: 3px;
     }
-    button.emerald-btn:hover {
-      background: #ffffff;
-    }
-
-    button.rose-btn {
-      background: var(--danger-soft);
-      color: var(--danger-text);
-      border: 1px solid rgba(239, 68, 68, 0.25);
-    }
-    button.rose-btn:hover {
-      background: rgba(220, 38, 38, 0.22);
+    .toast-body {
+      font-size: 13px;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(5, 5, 7, 0.82);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      background: rgba(8, 12, 11, 0.8);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -631,14 +701,14 @@
     }
     .modal-backdrop.hidden { display: none; }
     .modal-card {
-      background: #161619;
+      background: #18201e;
       border: 1px solid var(--border-strong);
-      border-radius: 24px;
+      border-radius: 22px;
       padding: 24px;
-      max-width: 440px;
+      max-width: 430px;
       width: 100%;
       text-align: center;
-      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      box-shadow: 0 28px 65px rgba(0, 0, 0, 0.85);
       max-height: 92vh;
       overflow-y: auto;
     }
@@ -646,24 +716,70 @@
       margin: 0 0 8px;
       font-size: 18px;
       font-weight: 700;
-      color: #fafafa;
+      color: #ffffff;
     }
     .modal-card p {
       margin: 0 0 16px;
       font-size: 13px;
       color: var(--muted);
-      line-height: 1.55;
+      line-height: 1.5;
     }
-    .modal-card p strong {
-      color: #e4e4e7;
+    .modal-card p strong { color: #e4eae8; }
+
+    .modal-input {
+      background: var(--input-pill);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      width: 100%;
+      outline: none;
     }
+    .modal-input:focus {
+      border-color: var(--emerald);
+    }
+
+    .btn-primary {
+      background: var(--bubble-sent);
+      color: #052013;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .btn-primary:hover { background: var(--bubble-sent-hover); }
+    .btn-secondary {
+      background: var(--input-pill);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-secondary:hover { background: #2d3634; }
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger-text);
+      border: 1px solid rgba(239, 68, 68, 0.25);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
     .qr-frame {
       background: #ffffff;
       padding: 14px;
-      border-radius: 18px;
+      border-radius: 16px;
       display: inline-block;
       margin-bottom: 14px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
     }
     .qr-frame canvas {
       display: block;
@@ -672,65 +788,67 @@
       image-rendering: pixelated;
     }
     .url-chip {
-      background: var(--bg-input);
+      background: var(--input-pill);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 9px 12px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11.5px;
-      color: #e4e4e7;
+      font-size: 12px;
+      color: var(--emerald);
       word-break: break-all;
       margin-bottom: 14px;
     }
 
-    /* Auth Tabs & Forms */
     .auth-tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 6px;
-      background: var(--bg-input);
-      padding: 5px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      margin-bottom: 16px;
+      background: var(--input-pill);
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 14px;
     }
     .auth-tab {
       background: transparent;
+      border: none;
       color: var(--muted);
       padding: 8px;
-      border-radius: 10px;
+      border-radius: 9px;
+      font-weight: 600;
       font-size: 12.5px;
-    }
-    .auth-tab:hover {
-      background: rgba(255, 255, 255, 0.04);
-      color: #e4e4e7;
+      cursor: pointer;
     }
     .auth-tab.active {
-      background: #27272a;
-      color: #fafafa;
-      border: 1px solid var(--border-strong);
+      background: var(--icon-btn-bg);
+      color: var(--emerald);
     }
     .auth-form {
       display: flex;
       flex-direction: column;
-      gap: 11px;
-      margin-bottom: 14px;
+      gap: 10px;
+      margin-bottom: 12px;
+      text-align: left;
+    }
+    .auth-form label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 3px;
+      display: block;
     }
     .auth-error {
       color: var(--danger-text);
       font-size: 12px;
       min-height: 16px;
-      text-align: left;
     }
     .divider-or {
       display: flex;
       align-items: center;
       gap: 10px;
-      color: #71717a;
+      color: var(--muted);
       font-size: 11px;
       text-transform: uppercase;
       letter-spacing: 1px;
-      margin: 14px 0;
+      margin: 12px 0;
     }
     .divider-or::before, .divider-or::after {
       content: "";
@@ -739,7 +857,6 @@
       background: var(--border);
     }
 
-    /* Member Chips in Group Info Modal */
     .member-list {
       display: flex;
       flex-wrap: wrap;
@@ -748,25 +865,24 @@
       margin-bottom: 16px;
     }
     .member-chip {
-      background: #222226;
+      background: var(--input-pill);
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 6px 12px;
+      padding: 5px 12px;
       font-size: 12px;
-      color: #f4f4f5;
+      color: var(--text);
     }
     .member-chip span {
-      color: var(--muted);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--emerald);
+      font-family: monospace;
       font-size: 11px;
     }
 
-    /* Toggle Switch & Topic Box */
     .toggle-card {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid var(--border-strong);
-      border-radius: 16px;
-      padding: 13px 15px;
+      background: var(--input-pill);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -774,111 +890,55 @@
       margin-bottom: 12px;
       text-align: left;
     }
-    .toggle-card strong {
-      display: block;
-      font-size: 13.5px;
-      color: #fafafa;
-    }
-    .toggle-card span {
-      font-size: 11.5px;
-      color: var(--muted);
-    }
+    .toggle-card strong { display: block; font-size: 13px; color: #fff; }
+    .toggle-card span { font-size: 11.5px; color: var(--muted); }
+
     .topic-box {
-      background: var(--bg-input);
+      background: var(--input-pill);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 13px;
+      border-radius: 14px;
+      padding: 12px;
       margin-bottom: 14px;
       text-align: left;
     }
-    .topic-box label {
-      display: block;
-      font-size: 11px;
-      color: var(--muted);
-      margin-bottom: 7px;
-    }
-    .topic-row {
-      display: flex;
-      gap: 6px;
-    }
-    .topic-row input {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      color: #e4e4e7;
-      font-size: 12.5px;
-    }
-    .switch {
-      position: relative;
-      display: inline-block;
-      width: 48px;
-      height: 26px;
-      flex-shrink: 0;
-    }
-    .switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
+    .topic-box label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+    .topic-row { display: flex; gap: 6px; }
+
+    .switch { position: relative; display: inline-block; width: 46px; height: 24px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
     .slider {
-      position: absolute;
-      cursor: pointer;
-      inset: 0;
-      background-color: #27272a;
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      transition: 0.25s;
+      position: absolute; cursor: pointer; inset: 0;
+      background-color: #2f3836; border-radius: 999px; transition: 0.25s;
     }
     .slider:before {
-      position: absolute;
-      content: "";
-      height: 18px;
-      width: 18px;
-      left: 3px;
-      bottom: 3px;
-      background-color: #a1a1aa;
-      border-radius: 50%;
-      transition: 0.25s;
+      position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px;
+      background-color: #fff; border-radius: 50%; transition: 0.25s;
     }
-    input:checked + .slider {
-      background: #e4e4e7;
-      border-color: #fafafa;
-    }
-    input:checked + .slider:before {
-      transform: translateX(22px);
-      background-color: #09090b;
-    }
+    input:checked + .slider { background: var(--bubble-sent); }
+    input:checked + .slider:before { transform: translateX(22px); }
 
-    /* Instructions List inside Notifications Modal */
     .instr-list {
       text-align: left;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
       margin-bottom: 16px;
     }
     .instr-step {
-      background: rgba(255, 255, 255, 0.03);
+      background: var(--input-pill);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 11px 14px;
+      border-radius: 13px;
+      padding: 10px 13px;
       font-size: 12.5px;
-      line-height: 1.5;
-      color: var(--silver);
+      line-height: 1.45;
+      color: var(--muted);
     }
-    .instr-step strong {
-      color: #fafafa;
-      display: block;
-      margin-bottom: 2px;
-    }
-    .modal-btn-row {
-      display: flex;
-      gap: 8px;
-    }
+    .instr-step strong { color: #fff; display: block; margin-bottom: 2px; }
+    .modal-btn-row { display: flex; gap: 8px; }
 
-    /* Subtle Custom Scrollbar */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 999px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.22); }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 999px; }
   </style>
 </head>
 <body>
@@ -886,142 +946,147 @@
 <div class="toast-container" id="toastContainer"></div>
 
 <div class="app-shell" id="appShell">
-  <div class="topbar">
-    <div class="brand">
-      <div class="brand-icon">⚡</div>
-      <div>
-        <h1>ULTRASONIC MESSENGER</h1>
-        <span>Encrypted Direct & Group Chat</span>
+  <!-- 1. Far-Left Navigation Rail -->
+  <nav class="nav-rail">
+    <div class="rail-top">
+      <button class="rail-btn active" id="railChatsBtn" type="button" title="Chats">
+        <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+      </button>
+
+      <button class="rail-btn" id="openCreateGroupBtn" type="button" title="New Group Chat">
+        <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      </button>
+
+      <button class="rail-btn" id="notifBtn" type="button" title="Push Notifications (ntfy)">
+        <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      </button>
+
+      <button class="rail-btn" id="qrBtn" type="button" title="Share App QR Code">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h3"/></svg>
+      </button>
+    </div>
+
+    <div class="rail-bottom">
+      <div class="rail-status-wrap" title="Connection Status">
+        <span id="statusDot" class="status-dot"></span>
+        <span id="statusText">...</span>
+      </div>
+
+      <button class="rail-avatar-btn" id="accountBtn" type="button" title="Account & Saved Data">👤</button>
+    </div>
+  </nav>
+
+  <!-- 2. Middle Sidebar ("Chats") -->
+  <aside class="sidebar" id="sidebarPane">
+    <div class="sidebar-header">
+      <h2>Chats</h2>
+      <button class="code-chip" id="copyCodeBtn" type="button" title="Click to copy your 8-digit code">
+        <span>ID</span>
+        <span id="myCode">--------</span>
+      </button>
+    </div>
+
+    <div class="sidebar-controls">
+      <div class="name-row">
+        <input type="text" id="displayName" maxlength="16" placeholder="Set your display name..." />
+        <span class="name-badge" id="nameStatus">Name</span>
+      </div>
+
+      <div class="join-row">
+        <input type="text" id="partnerCodeInput" inputmode="numeric" maxlength="8" placeholder="Enter 8-digit code..." />
+        <button class="pill-action-btn" id="connectBtn" type="button">+ Chat</button>
       </div>
     </div>
 
-    <div class="top-actions">
-      <button class="ghost" id="accountBtn" type="button">👤 Guest (Save Data)</button>
-      <button class="ghost" id="notifBtn" type="button">🔔 Push Alerts (On)</button>
-      <button class="qr-trigger" id="qrBtn" type="button">📲 Share App QR</button>
-      <div class="status-pill">
-        <span id="statusDot" class="dot"></span>
-        <span id="statusText">Connecting...</span>
+    <div class="chat-list" id="chatList"></div>
+  </aside>
+
+  <!-- 3. Right Conversation Pane -->
+  <main class="chat-pane mobile-hidden" id="chatPane">
+    <div class="chat-header">
+      <div class="chat-header-left">
+        <button class="circle-icon-btn back-btn" id="mobileBackBtn" type="button" title="Back to Chats">
+          <svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </button>
+        <div class="header-avatar" id="activeHeaderAvatar">💬</div>
+        <div style="min-width:0;">
+          <div class="chat-title" id="activeChatTitle">Select a chat</div>
+          <div class="chat-subtitle" id="activeChatSub">Enter an 8-digit code or create a group</div>
+        </div>
+      </div>
+
+      <div class="chat-header-actions" id="activeChatActions" style="display:none;">
+        <button class="circle-icon-btn" id="copyActiveCodeBtn" type="button" title="Copy 8-Digit ID">
+          <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        </button>
+        <button class="circle-icon-btn" id="groupMembersBtn" type="button" style="display:none;" title="Group Members & Code">
+          <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </button>
       </div>
     </div>
-  </div>
 
-  <div class="workspace">
-    <!-- Left Sidebar -->
-    <div class="sidebar" id="sidebarPane">
-      <div class="identity-card">
-        <div class="id-banner">
-          <div>
-            <small>Your Personal 8-Digit Code</small>
-            <div class="id-digits" id="myCode">--------</div>
-          </div>
-          <button class="ghost" id="copyCodeBtn" type="button">Copy</button>
-        </div>
-
-        <div class="mini-grid">
-          <div class="field">
-            <label><span>Display Name</span> <span id="nameStatus" style="color:var(--muted)">Default</span></label>
-            <input type="text" id="displayName" maxlength="16" placeholder="Your name..." />
-          </div>
-          <div class="field">
-            <label><span>Cipher Key</span> <span id="keyStatus" style="color:var(--silver)">OK</span></label>
-            <input type="text" id="cipherKey" class="key-input" maxlength="4" value="NOVA" />
-          </div>
-        </div>
-      </div>
-
-      <div class="new-chat-box">
-        <label style="font-size:11px; color:var(--muted);">Join Chat or Group (8-Digit Code)</label>
-        <div class="new-chat-row">
-          <input type="text" id="partnerCodeInput" class="code-input" inputmode="numeric" maxlength="8" placeholder="12345678 or 9xxxxxxx" />
-          <button id="connectBtn" type="button">+ Join</button>
-        </div>
-        <button class="purple-btn" id="openCreateGroupBtn" type="button" style="width:100%;">👥 Create New Group Chat</button>
-      </div>
-
-      <div class="chat-list-header">
-        <span>Chats & Groups</span>
-        <span id="chatCount">0</span>
-      </div>
-
-      <div class="chat-list" id="chatList"></div>
-    </div>
-
-    <!-- Right Pane -->
-    <div class="chat-pane mobile-hidden" id="chatPane">
-      <div class="chat-header">
-        <div class="chat-header-left">
-          <button class="ghost back-btn" id="mobileBackBtn" type="button">← Chats</button>
-          <div>
-            <div class="chat-title" id="activeChatTitle">No Chat Selected</div>
-            <div class="chat-subtitle" id="activeChatSub">Enter an 8-digit code or create a group on the left</div>
-          </div>
-        </div>
-        <div class="chat-header-actions" id="activeChatActions" style="display:none;">
-          <button class="ghost" id="copyActiveCodeBtn" type="button">Copy ID</button>
-          <button class="purple-btn" id="groupMembersBtn" type="button" style="display:none;">👥 Members</button>
-        </div>
-      </div>
-
-      <div class="messages-area" id="messagesArea">
-        <div class="empty-state">
-          <div class="big-icon">💬</div>
-          <strong>Direct & Group Encrypted Workspace</strong><br/>
-          Enter a friend's <strong>8-Digit Code</strong> for a 1-on-1 chat, or click <strong>👥 Create New Group Chat</strong> to generate a shared 8-digit group code (starts with <strong>9</strong>) that anyone with the code and cipher key can join.
-        </div>
-      </div>
-
-      <div class="composer">
-        <input type="text" id="msgInput" placeholder="Select or start a chat first..." disabled />
-        <button id="sendBtn" type="button" disabled>Send</button>
+    <div class="messages-area" id="messagesArea">
+      <div class="empty-state">
+        <div class="big-icon">💬</div>
+        <strong>Start Messaging</strong><br/>
+        Enter a friend's <strong>8-digit code</strong> on the left to chat directly, or tap the <strong>Group icon</strong> on the rail to create a multi-person group chat.
       </div>
     </div>
-  </div>
+
+    <div class="composer">
+      <div class="composer-pill">
+        <input type="text" id="msgInput" placeholder="Type a message" disabled />
+        <button class="send-arrow-btn" id="sendBtn" type="button" disabled title="Send">
+          <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        </button>
+      </div>
+    </div>
+  </main>
 </div>
 
 <!-- Create Group Modal -->
 <div class="modal-backdrop hidden" id="createGroupModal">
   <div class="modal-card">
-    <h3>👥 Create Encrypted Group Chat</h3>
-    <p>Create a multi-person room with its own 8-digit Group Code. Anyone who enters the Group Code and shares your 4-letter Cipher Key can chat together.</p>
+    <h3>Create Group Chat</h3>
+    <p>Create a multi-person room with its own 8-digit Group Code. Anyone who enters the Group Code can join and chat together.</p>
 
     <div class="auth-form">
-      <div class="field">
-        <label><span>Group Name</span></label>
-        <input type="text" id="newGroupNameInput" maxlength="22" placeholder="e.g., Study Group, Squad, Team..." />
+      <div>
+        <label>Group Name</label>
+        <input type="text" class="modal-input" id="newGroupNameInput" maxlength="22" placeholder="e.g., Study Group, Squad, Team..." />
       </div>
       <div class="auth-error" id="groupCreateError"></div>
-      <button class="emerald-btn" id="confirmCreateGroupBtn" type="button" style="width:100%; padding:11px;">Create Group & Get Code</button>
+      <button class="btn-primary" id="confirmCreateGroupBtn" type="button" style="width:100%;">Create Group & Get Code</button>
     </div>
 
-    <button class="ghost" id="cancelCreateGroupBtn" type="button" style="width:100%;">Cancel</button>
+    <button class="btn-secondary" id="cancelCreateGroupBtn" type="button" style="width:100%;">Cancel</button>
   </div>
 </div>
 
 <!-- Group Info & Members Modal -->
 <div class="modal-backdrop hidden" id="groupInfoModal">
   <div class="modal-card">
-    <h3 id="groupInfoTitle">👥 Group Details</h3>
-    <p>Share this <strong>8-Digit Group Code</strong> and your <strong>Cipher Key</strong> so others can join this group:</p>
+    <h3 id="groupInfoTitle">Group Details</h3>
+    <p>Share this <strong>8-Digit Group Code</strong> so others can join this group:</p>
 
-    <div class="url-chip" id="groupInfoCodeChip" style="font-size:16px; font-weight:700; letter-spacing:2px;">90000000</div>
+    <div class="url-chip" id="groupInfoCodeChip" style="font-size:17px; font-weight:700; letter-spacing:2px;">90000000</div>
 
-    <div style="font-size:11px; color:var(--muted); margin-bottom:8px; text-transform:uppercase; letter-spacing:0.8px;">Active Group Members</div>
+    <div style="font-size:11px; color:var(--muted); margin-bottom:8px; text-transform:uppercase; letter-spacing:0.8px;">Active Members</div>
     <div class="member-list" id="groupMembersList"></div>
 
     <div class="modal-btn-row" style="margin-bottom:8px;">
-      <button class="qr-trigger" id="copyGroupInviteBtn" type="button" style="flex:1;">📋 Copy Group Code</button>
-      <button class="rose-btn" id="leaveGroupBtn" type="button" style="flex:1;">Leave Group</button>
+      <button class="btn-primary" id="copyGroupInviteBtn" type="button" style="flex:1;">Copy Group Code</button>
+      <button class="btn-danger" id="leaveGroupBtn" type="button" style="flex:1;">Leave Group</button>
     </div>
-    <button class="ghost" id="closeGroupInfoBtn" type="button" style="width:100%;">Close</button>
+    <button class="btn-secondary" id="closeGroupInfoBtn" type="button" style="width:100%;">Close</button>
   </div>
 </div>
 
 <!-- Welcome / Login / Continue as Guest Modal -->
 <div class="modal-backdrop hidden" id="authModal">
   <div class="modal-card">
-    <h3>⚡ Welcome to Ultrasonic Messenger</h3>
-    <p id="authSubtitle">Log in to restore your saved chats, groups, 8-digit code, and settings—or continue as a temporary guest.</p>
+    <h3>Ultrasonic Messenger</h3>
+    <p id="authSubtitle">Log in to keep your 8-digit code, chats, and groups saved across reloads—or continue as a guest.</p>
 
     <div class="auth-tabs">
       <button class="auth-tab active" id="tabLoginBtn" type="button">Log In</button>
@@ -1029,52 +1094,50 @@
     </div>
 
     <div class="auth-form">
-      <div class="field">
-        <label><span>Username</span></label>
-        <input type="text" id="authUsername" maxlength="20" placeholder="Enter username..." autocomplete="username" />
+      <div>
+        <label>Username</label>
+        <input type="text" class="modal-input" id="authUsername" maxlength="20" placeholder="Enter username..." autocomplete="username" />
       </div>
-      <div class="field">
-        <label><span>Password</span></label>
-        <input type="password" id="authPassword" maxlength="64" placeholder="Enter password..." autocomplete="current-password" />
+      <div>
+        <label>Password</label>
+        <input type="password" class="modal-input" id="authPassword" maxlength="64" placeholder="Enter password..." autocomplete="current-password" />
       </div>
       <div class="auth-error" id="authError"></div>
-      <button class="emerald-btn" style="width:100%; padding:11px;" id="authSubmitBtn" type="button">Log In & Load Data</button>
+      <button class="btn-primary" style="width:100%;" id="authSubmitBtn" type="button">Log In & Load Data</button>
     </div>
 
     <div class="divider-or">or</div>
 
-    <button class="ghost" id="guestBtn" type="button" style="width:100%; padding:11px;">👤 Continue as Guest (Temporary Session)</button>
-    <div style="margin-top:10px;">
-      <button class="qr-trigger" id="importTriggerBtn1" type="button" style="width:100%;">📂 Restore Account from Backup File</button>
-      <input type="file" id="importBackupInput" accept=".json" style="display:none;" />
-    </div>
+    <button class="btn-secondary" id="guestBtn" type="button" style="width:100%; margin-bottom:8px;">Continue as Guest</button>
+    <button class="btn-secondary" id="importTriggerBtn1" type="button" style="width:100%;">Restore from Backup File</button>
+    <input type="file" id="importBackupInput" accept=".json" style="display:none;" />
   </div>
 </div>
 
 <!-- Logged-In Account Management Modal -->
 <div class="modal-backdrop hidden" id="profileModal">
   <div class="modal-card">
-    <h3>👤 Saved Account & Data</h3>
-    <p id="profileSummary">Your chats, groups, 8-digit code, cipher key, and ntfy settings are saved automatically.</p>
+    <h3>Saved Account</h3>
+    <p id="profileSummary">Your 8-digit code, chats, groups, and notification settings are saved automatically.</p>
 
     <div class="instr-list">
       <div class="instr-step">
-        <strong>Signed In As: <span id="profileUsernameLabel" style="color:#fff;">-</span></strong>
-        Your 8-digit code (<span id="profileCodeLabel" style="color:#fafafa; font-family:monospace;">-</span>) and all active chats & groups stay saved across page reloads.
+        <strong>Signed In As: <span id="profileUsernameLabel" style="color:var(--emerald);">-</span></strong>
+        Your personal 8-digit code (<span id="profileCodeLabel" style="color:#fff; font-family:monospace;">-</span>) stays permanently locked to your account.
       </div>
       <div class="instr-step">
-        <strong>Move Account to Another Device</strong>
-        Export a backup file below and import it on another iPad, phone, or computer to bring all your chats, groups, and your 8-digit code with you.
+        <strong>Transfer to Another Device</strong>
+        Export a backup file below and import it on any other device to bring your code and chats along.
       </div>
     </div>
 
     <div class="modal-btn-row" style="margin-bottom:8px;">
-      <button class="qr-trigger" id="exportBackupBtn" type="button" style="flex:1;">💾 Export Backup</button>
-      <button class="ghost" id="importTriggerBtn2" type="button" style="flex:1;">📂 Import Backup</button>
+      <button class="btn-primary" id="exportBackupBtn" type="button" style="flex:1;">Export Backup</button>
+      <button class="btn-secondary" id="importTriggerBtn2" type="button" style="flex:1;">Import Backup</button>
     </div>
     <div class="modal-btn-row">
-      <button class="rose-btn" id="logoutBtn" type="button" style="flex:1;">Log Out / Switch</button>
-      <button class="ghost" id="closeProfileBtn" type="button" style="flex:1;">Done</button>
+      <button class="btn-danger" id="logoutBtn" type="button" style="flex:1;">Log Out</button>
+      <button class="btn-secondary" id="closeProfileBtn" type="button" style="flex:1;">Done</button>
     </div>
   </div>
 </div>
@@ -1082,13 +1145,13 @@
 <!-- ntfy Push Notifications Modal -->
 <div class="modal-backdrop hidden" id="notifModal">
   <div class="modal-card">
-    <h3>🔔 Push Notifications via ntfy</h3>
-    <p>Get instant lock-screen alerts on your iPad or phone <strong>even when this website is closed</strong> using the free <strong>ntfy</strong> app—without revealing your message text.</p>
+    <h3>Push Notifications (ntfy)</h3>
+    <p>Get instant lock-screen alerts on your phone or iPad <strong>even when this site is closed</strong> using the free <strong>ntfy</strong> app.</p>
 
     <div class="toggle-card">
       <div>
         <strong>Receive ntfy Push Alerts</strong>
-        <span id="ntfyToggleSub">Enabled • Shares your topic with chat partners & groups</span>
+        <span id="ntfyToggleSub">Enabled • Shares your topic with chat partners</span>
       </div>
       <label class="switch">
         <input type="checkbox" id="ntfyAlertsToggle" checked />
@@ -1097,46 +1160,42 @@
     </div>
 
     <div class="topic-box">
-      <label>Your Private ntfy Topic Name (Subscribe to this in the ntfy app)</label>
+      <label>Your Private ntfy Topic Name</label>
       <div class="topic-row">
-        <input type="text" id="myNtfyTopicInput" maxlength="40" />
-        <button class="ghost" id="copyTopicBtn" type="button">Copy</button>
-        <button class="ghost" id="regenTopicBtn" type="button">New</button>
+        <input type="text" class="modal-input" id="myNtfyTopicInput" maxlength="40" style="font-family:monospace; font-size:12px;" />
+        <button class="btn-secondary" id="copyTopicBtn" type="button">Copy</button>
+        <button class="btn-secondary" id="regenTopicBtn" type="button">New</button>
       </div>
     </div>
 
     <div class="instr-list">
       <div class="instr-step">
-        <strong>Step 1: Install the Free "ntfy" App</strong>
-        Download <strong>ntfy</strong> from the App Store (iPad/iPhone) or Google Play (Android). No account or sign-up is required.
+        <strong>1. Install the Free "ntfy" App</strong>
+        Download <strong>ntfy</strong> from the App Store or Google Play (no account needed).
       </div>
       <div class="instr-step">
-        <strong>Step 2: Subscribe to Your Topic</strong>
-        Open the <strong>ntfy</strong> app, tap <strong>+</strong> (Subscribe to topic), paste your private topic name shown above, and tap <strong>Subscribe</strong>.
-      </div>
-      <div class="instr-step">
-        <strong>Step 3: Automatic Alerts from Chats & Groups</strong>
-        When someone chats with you directly or sends a message in a shared group, your device receives an instant push alert.
+        <strong>2. Subscribe to Your Topic</strong>
+        Open ntfy, tap <strong>+</strong>, paste your private topic name above, and tap <strong>Subscribe</strong>.
       </div>
     </div>
 
-    <div class="modal-btn-row" style="margin-bottom: 8px;">
-      <button class="emerald-btn" id="testNtfyBtn" type="button" style="flex:1;">📲 Send Test Notification</button>
+    <div class="modal-btn-row" style="margin-bottom:8px;">
+      <button class="btn-primary" id="testNtfyBtn" type="button" style="flex:1;">Send Test Alert</button>
     </div>
-    <button class="ghost" id="closeNotifBtn" type="button" style="width:100%;">Close</button>
+    <button class="btn-secondary" id="closeNotifBtn" type="button" style="width:100%;">Close</button>
   </div>
 </div>
 
 <!-- Share Website QR Code Modal -->
 <div class="modal-backdrop hidden" id="qrModal">
   <div class="modal-card">
-    <h3>Scan to Open Messenger</h3>
-    <p>Point another device's camera at this QR code to open the app instantly:</p>
+    <h3>Share Ultrasonic Messenger</h3>
+    <p>Scan this QR code with another device's camera to open the app:</p>
     <div class="qr-frame">
       <canvas id="shareQrCanvas"></canvas>
     </div>
     <div class="url-chip">https://stick489.github.io/Ultrasonic-messenger/</div>
-    <button id="closeQrBtn" type="button" style="width:100%;">Done</button>
+    <button class="btn-primary" id="closeQrBtn" type="button" style="width:100%;">Done</button>
   </div>
 </div>
 
@@ -1211,6 +1270,10 @@
     } catch {
       return Math.random().toString(36).slice(2, 8);
     }
+  }
+
+  function formatTimeNow() {
+    return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   }
 
   /* --- BINARY-SAFE BASE64 & PASSWORD SCRAMBLER --- */
@@ -1295,7 +1358,6 @@
     return {
       myCode,
       displayName: document.getElementById('displayName').value,
-      cipherKey: getValidKey(),
       ntfyEnabled,
       myNtfyTopic,
       chats: serializedChats,
@@ -1343,7 +1405,6 @@
     myCode = /^\d{8}$/.test(String(state.myCode || '')) ? String(state.myCode) : generatePersonalCode();
     document.getElementById('myCode').innerText = myCode;
     document.getElementById('displayName').value = state.displayName || '';
-    document.getElementById('cipherKey').value = (state.cipherKey || 'NOVA').toUpperCase();
     ntfyEnabled = state.ntfyEnabled !== false;
     myNtfyTopic = sanitizeTopic(state.myNtfyTopic) || `ultrasonic-${myCode}-${generateRandomSuffix()}`;
     document.getElementById('myNtfyTopicInput').value = myNtfyTopic;
@@ -1367,7 +1428,6 @@
     }
 
     validateNameUI();
-    validateKey();
     syncNtfyUI();
     syncAccountUI();
     renderChatList();
@@ -1388,17 +1448,18 @@
 
   function resetChatPaneToEmpty() {
     activeChatCode = null;
-    document.getElementById('activeChatTitle').innerText = 'No Chat Selected';
-    document.getElementById('activeChatSub').innerText = 'Enter an 8-digit code or create a group on the left';
+    document.getElementById('activeHeaderAvatar').innerText = '💬';
+    document.getElementById('activeChatTitle').innerText = 'Select a chat';
+    document.getElementById('activeChatSub').innerText = 'Enter an 8-digit code or create a group';
     document.getElementById('activeChatActions').style.display = 'none';
     document.getElementById('msgInput').disabled = true;
-    document.getElementById('msgInput').placeholder = 'Select or start a chat first...';
+    document.getElementById('msgInput').placeholder = 'Select a chat first...';
     document.getElementById('sendBtn').disabled = true;
     document.getElementById('messagesArea').innerHTML = `
       <div class="empty-state">
         <div class="big-icon">💬</div>
-        <strong>Direct & Group Encrypted Workspace</strong><br/>
-        Enter a friend's <strong>8-Digit Code</strong> for a 1-on-1 chat, or click <strong>👥 Create New Group Chat</strong> to generate a shared 8-digit group code (starts with <strong>9</strong>) that anyone with the code and cipher key can join.
+        <strong>Start Messaging</strong><br/>
+        Enter a friend's <strong>8-digit code</strong> on the left to chat directly, or tap the <strong>Group icon</strong> on the rail to create a multi-person group chat.
       </div>
     `;
   }
@@ -1406,13 +1467,13 @@
   function syncAccountUI() {
     const btn = document.getElementById('accountBtn');
     if (currentAccount) {
-      btn.innerText = `👤 ${currentAccount.username}`;
-      btn.style.borderColor = 'rgba(255, 255, 255, 0.28)';
-      btn.style.color = '#fafafa';
+      btn.innerText = currentAccount.username.charAt(0).toUpperCase();
+      btn.classList.add('signed-in');
+      btn.title = `Signed in as ${currentAccount.username} (Click to manage)`;
     } else {
-      btn.innerText = '👤 Guest (Save Data)';
-      btn.style.borderColor = 'var(--border)';
-      btn.style.color = 'var(--text)';
+      btn.innerText = '👤';
+      btn.classList.remove('signed-in');
+      btn.title = 'Guest Mode — Click to Sign In & Save Data';
     }
   }
 
@@ -1469,7 +1530,7 @@
 
       syncAccountUI();
       document.getElementById('authModal').classList.add('hidden');
-      showToast(myCode, 'Account Created', `Your 8-digit code #${myCode} and chats are now saved.`);
+      showToast(myCode, 'Account Created', `Your 8-digit code #${myCode} and chats are saved.`);
       if (!ws) connectBroker();
     } else {
       const record = store[rawUser];
@@ -1554,7 +1615,7 @@
 
     const backupObj = {
       app: 'UltrasonicMessenger',
-      version: 4,
+      version: 5,
       username: currentAccount.username,
       record
     };
@@ -1597,9 +1658,8 @@
     event.target.value = '';
   }
 
-  function onProfileFieldChange(isKey = false) {
-    if (isKey) validateKey();
-    else validateNameUI();
+  function onNameFieldChange() {
+    validateNameUI();
     persistCurrentAccount();
   }
 
@@ -1630,7 +1690,7 @@
     document.getElementById('myNtfyTopicInput').value = myNtfyTopic;
     persistCurrentAccount();
     broadcastMyNtfyTopic();
-    showToast(myCode, 'New ntfy Topic Created', `Subscribe to ${myNtfyTopic} in the ntfy app.`);
+    showToast(myCode, 'New ntfy Topic', `Subscribe to ${myNtfyTopic} in the ntfy app.`);
   }
 
   function toggleNtfyAlerts() {
@@ -1643,16 +1703,16 @@
   function syncNtfyUI() {
     const checkbox = document.getElementById('ntfyAlertsToggle');
     const sub = document.getElementById('ntfyToggleSub');
-    const topBtn = document.getElementById('notifBtn');
+    const railBtn = document.getElementById('notifBtn');
 
     if (checkbox) checkbox.checked = ntfyEnabled;
     if (sub) {
       sub.innerText = ntfyEnabled
-        ? 'Enabled • Shares your topic with chat partners & groups'
+        ? 'Enabled • Shares your topic with chat partners'
         : 'Off • Partners will not send push alerts';
     }
-    if (topBtn) {
-      topBtn.innerText = ntfyEnabled ? '🔔 Push Alerts (On)' : '🔕 Push Alerts (Off)';
+    if (railBtn) {
+      railBtn.title = ntfyEnabled ? 'Push Notifications (On)' : 'Push Notifications (Off)';
     }
   }
 
@@ -1694,7 +1754,7 @@
       : `New Message from ${senderName}`;
     const body = groupName
       ? `${senderName} sent a message in "${groupName}".`
-      : `${senderName} (#${senderCode}) sent you an encrypted message in Ultrasonic Messenger.`;
+      : `${senderName} (#${senderCode}) sent you a message in Ultrasonic Messenger.`;
 
     try {
       await fetch(NTFY_BASE + encodeURIComponent(cleanTopic), {
@@ -1748,7 +1808,7 @@
     document.getElementById('notifModal').classList.add('hidden');
   }
 
-  /* --- SILENT VISUAL IN-APP NOTIFICATIONS --- */
+  /* --- VISUAL IN-APP NOTIFICATIONS --- */
   function updateTabBadge() {
     let totalUnread = 0;
     for (const chat of chats.values()) {
@@ -1769,8 +1829,8 @@
     toast.className = 'toast';
     toast.innerHTML = `
       <div class="toast-top">
-        <span>💬 ${escapeHtml(title)}</span>
-        <span style="font-size:10px; opacity:0.7;">Tap to open</span>
+        <span>${escapeHtml(title)}</span>
+        <span style="font-size:10px; opacity:0.75;">Open</span>
       </div>
       <div class="toast-body">${escapeHtml(bodyText)}</div>
     `;
@@ -1782,12 +1842,12 @@
 
     setTimeout(() => {
       if (toast.parentNode) toast.remove();
-    }, 4500);
+    }, 4200);
   }
 
   function triggerVisualAlert(targetChatCode, title, previewText) {
     pulseAppBorder();
-    const isMobileSidebarOpen = window.innerWidth <= 720 && !document.getElementById('sidebarPane').classList.contains('mobile-hidden');
+    const isMobileSidebarOpen = window.innerWidth <= 760 && !document.getElementById('sidebarPane').classList.contains('mobile-hidden');
     const isViewingDifferentChat = activeChatCode !== targetChatCode || isMobileSidebarOpen;
 
     if (isViewingDifferentChat || document.hidden) {
@@ -1935,7 +1995,7 @@
       const ctx = canvas.getContext('2d');
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#09090b';
+      ctx.fillStyle = '#101c19';
       for (let r = 0; r < size; r++) {
         for (let c = 0; c < size; c++) {
           if (grid[r][c] === 1) ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
@@ -2023,61 +2083,52 @@
     const val = input.value;
 
     if (!val.trim()) {
-      status.innerText = 'Default';
+      status.innerText = 'Name';
       status.style.color = 'var(--muted)';
       return;
     }
-    if (!/^[a-zA-Z0-9 _-]+$/.test(val)) {
+    if (!/^[a-zA-Z0-9 _-]+$/.test(val) || !isNameAllowed(val, 16)) {
       status.innerText = 'Invalid';
-      status.style.color = '#fca5a5';
-      return;
-    }
-    if (!isNameAllowed(val, 16)) {
-      status.innerText = 'Blocked';
       status.style.color = '#fca5a5';
       return;
     }
     if (val.trim().length < 2) {
       status.innerText = 'Min 2';
-      status.style.color = '#d4d4d8';
+      status.style.color = 'var(--muted)';
       return;
     }
     status.innerText = 'OK';
-    status.style.color = '#fafafa';
+    status.style.color = 'var(--emerald)';
   }
 
   function setStatus(state, text) {
-    document.getElementById('statusDot').className = 'dot ' + (state || '');
+    document.getElementById('statusDot').className = 'status-dot ' + (state || '');
     document.getElementById('statusText').innerText = text;
   }
 
-  function validateKey() {
-    const input = document.getElementById('cipherKey');
-    input.value = input.value.toUpperCase().replace(/[^A-Z]/g, '');
-    const status = document.getElementById('keyStatus');
-    if (input.value.length === 4) {
-      status.innerText = 'OK';
-      status.style.color = '#fafafa';
-    } else {
-      status.innerText = '4 Ltrs';
-      status.style.color = '#fca5a5';
-    }
-  }
-
-  function getValidKey() {
-    const k = document.getElementById('cipherKey').value.toUpperCase().replace(/[^A-Z]/g, '');
-    return k.length === 4 ? k : 'AAAA';
-  }
-
-  function vigenereAscii(text, key, decrypt = false) {
+  /* --- AUTOMATIC SESSION TRANSPORT ENCODING --- */
+  const TRANSPORT_KEY = 'ULTRASONIC_V5';
+  function encodeWireText(text) {
     let result = '';
     for (let i = 0; i < text.length; i++) {
       const code = text.charCodeAt(i);
       if (code >= 32 && code <= 126) {
-        const shift = key.charCodeAt(i % 4) - 65;
-        const range = 95;
-        const offset = decrypt ? (range - (shift % range)) : shift;
-        result += String.fromCharCode(((code - 32 + offset) % range) + 32);
+        const shift = TRANSPORT_KEY.charCodeAt(i % TRANSPORT_KEY.length) - 65;
+        result += String.fromCharCode(((code - 32 + shift) % 95) + 32);
+      } else {
+        result += text[i];
+      }
+    }
+    return result;
+  }
+
+  function decodeWireText(text) {
+    let result = '';
+    for (let i = 0; i < text.length; i++) {
+      const code = text.charCodeAt(i);
+      if (code >= 32 && code <= 126) {
+        const shift = TRANSPORT_KEY.charCodeAt(i % TRANSPORT_KEY.length) - 65;
+        result += String.fromCharCode(((code - 32 + (95 - (shift % 95))) % 95) + 32);
       } else {
         result += text[i];
       }
@@ -2131,7 +2182,7 @@
     const chat = getOrCreateChat(code);
     chat.messages.push(msgObj);
 
-    const isMobileSidebarOpen = window.innerWidth <= 720 && !document.getElementById('sidebarPane').classList.contains('mobile-hidden');
+    const isMobileSidebarOpen = window.innerWidth <= 760 && !document.getElementById('sidebarPane').classList.contains('mobile-hidden');
     if (msgObj.type === 'received' && (activeChatCode !== code || isMobileSidebarOpen || document.hidden)) {
       chat.unread++;
     }
@@ -2155,9 +2206,7 @@
 
     const input = document.getElementById('msgInput');
     input.disabled = false;
-    input.placeholder = chat.isGroup
-      ? `Message ${chat.name} (Group)...`
-      : `Message ${chat.name}...`;
+    input.placeholder = 'Type a message';
     document.getElementById('sendBtn').disabled = false;
 
     renderChatList();
@@ -2171,12 +2220,11 @@
 
   function renderChatList() {
     const list = document.getElementById('chatList');
-    document.getElementById('chatCount').innerText = chats.size;
     list.innerHTML = '';
 
     for (const [code, chat] of chats.entries()) {
       const lastMsg = chat.messages[chat.messages.length - 1];
-      let preview = chat.isGroup ? 'Group Room • Share code to invite' : 'Connected • Say hello';
+      let preview = chat.isGroup ? 'Group chat • Tap to message' : 'Connected • Say hello';
       if (lastMsg) {
         preview = (chat.isGroup && lastMsg.sender && lastMsg.type !== 'system')
           ? `${lastMsg.sender}: ${lastMsg.text}`
@@ -2184,7 +2232,6 @@
       }
 
       const avatarContent = chat.isGroup ? '👥' : escapeHtml(chat.name.charAt(0).toUpperCase());
-      const pushIcon = (!chat.isGroup && chat.ntfyTopic) ? ' 🔔' : '';
 
       const item = document.createElement('div');
       item.className = 'chat-item' + (activeChatCode === code ? ' active' : '');
@@ -2193,7 +2240,7 @@
         <div class="avatar ${chat.isGroup ? 'group-avatar' : ''}">${avatarContent}</div>
         <div class="chat-item-info">
           <div class="chat-item-top">
-            <span class="chat-item-name">${escapeHtml(chat.name)}${pushIcon}</span>
+            <span class="chat-item-name">${escapeHtml(chat.name)}</span>
             <span class="chat-item-code">#${escapeHtml(code)}</span>
           </div>
           <div class="chat-item-preview">${escapeHtml(preview)}</div>
@@ -2210,18 +2257,19 @@
 
     document.getElementById('activeChatActions').style.display = 'flex';
     const membersBtn = document.getElementById('groupMembersBtn');
+    const headerAvatar = document.getElementById('activeHeaderAvatar');
 
     if (chat.isGroup) {
       const memberCount = Object.keys(chat.members || {}).length;
-      document.getElementById('activeChatTitle').innerText = `👥 ${chat.name}`;
-      document.getElementById('activeChatSub').innerText =
-        `Group Chat • Code #${chat.code} • ${Math.max(1, memberCount)} Member(s)`;
-      membersBtn.style.display = 'inline-flex';
-      membersBtn.innerText = `👥 Members (${Math.max(1, memberCount)})`;
-    } else {
+      headerAvatar.innerText = '👥';
       document.getElementById('activeChatTitle').innerText = chat.name;
-      const ntfyBadge = chat.ntfyTopic ? ' • Push Alerts Active 🔔' : '';
-      document.getElementById('activeChatSub').innerText = `Direct Encrypted Session • ID #${chat.code}${ntfyBadge}`;
+      document.getElementById('activeChatSub').innerText =
+        `Group #${chat.code} • ${Math.max(1, memberCount)} member(s)`;
+      membersBtn.style.display = 'inline-flex';
+    } else {
+      headerAvatar.innerText = chat.name.charAt(0).toUpperCase();
+      document.getElementById('activeChatTitle').innerText = chat.name;
+      document.getElementById('activeChatSub').innerText = `#${chat.code}`;
       membersBtn.style.display = 'none';
     }
 
@@ -2231,9 +2279,15 @@
     for (const m of chat.messages) {
       const div = document.createElement('div');
       div.className = `msg ${m.type}`;
-      const senderHtml = m.sender ? `<div class="msg-sender">${escapeHtml(m.sender)}</div>` : '';
-      const metaHtml = m.meta ? `<div class="msg-meta">${escapeHtml(m.meta)}</div>` : '';
-      div.innerHTML = `${senderHtml}<div>${escapeHtml(m.text)}</div>${metaHtml}`;
+      if (m.type === 'system') {
+        div.innerText = m.text;
+      } else {
+        const senderHtml = (chat.isGroup && m.type === 'received' && m.sender)
+          ? `<div class="msg-sender">${escapeHtml(m.sender)}</div>`
+          : '';
+        const timeHtml = m.time ? `<div class="msg-time">${escapeHtml(m.time)}</div>` : '';
+        div.innerHTML = `${senderHtml}<div>${escapeHtml(m.text)}</div>${timeHtml}`;
+      }
       area.appendChild(div);
     }
     area.scrollTop = area.scrollHeight;
@@ -2275,12 +2329,12 @@
     recordGroupMember(groupChat, myCode, mySafeName, getOutgoingNtfyTopic());
     pushChatMessage(groupCode, {
       type: 'system',
-      text: `Group "${safeGroupName}" created! Share Group Code #${groupCode} and Cipher Key [${getValidKey()}] with friends to invite them.`
+      text: `Group "${safeGroupName}" created • Code #${groupCode}`
     });
 
     closeCreateGroupModal();
     selectChat(groupCode);
-    setStatus('connected', `${chats.size} Active`);
+    setStatus('connected', 'Online');
     announceGroupPresence(groupCode, true);
   }
 
@@ -2293,11 +2347,11 @@
     if (isNew) {
       pushChatMessage(groupCode, {
         type: 'system',
-        text: `Joined Group #${groupCode}. Waiting for group details & members...`
+        text: `Joined Group #${groupCode}`
       });
     }
     selectChat(groupCode);
-    setStatus('connected', `${chats.size} Active`);
+    setStatus('connected', 'Online');
     announceGroupPresence(groupCode, true);
   }
 
@@ -2324,7 +2378,7 @@
     const chat = chats.get(activeChatCode);
     if (!chat || !chat.isGroup) return;
 
-    document.getElementById('groupInfoTitle').innerText = `👥 ${chat.name}`;
+    document.getElementById('groupInfoTitle').innerText = chat.name;
     document.getElementById('groupInfoCodeChip').innerText = chat.code;
 
     const listEl = document.getElementById('groupMembersList');
@@ -2482,7 +2536,7 @@
           }
         }
         document.getElementById('connectBtn').disabled = false;
-        setStatus(chats.size > 0 ? 'connected' : 'ready', chats.size > 0 ? `${chats.size} Active` : 'Online');
+        setStatus('connected', 'Online');
 
         clearInterval(pingTimer);
         pingTimer = setInterval(() => {
@@ -2504,13 +2558,13 @@
   }
 
   function connectBroker() {
-    setStatus('', 'Connecting...');
+    setStatus('', 'Sync');
     rxBuffer = new Uint8Array(0);
     try {
       ws = new WebSocket(BROKER_URL, 'mqtt');
       ws.binaryType = 'arraybuffer';
     } catch {
-      setStatus('error', 'Blocked');
+      setStatus('error', 'Off');
       return;
     }
 
@@ -2518,7 +2572,7 @@
     ws.onmessage = (evt) => appendRxBytes(new Uint8Array(evt.data));
     ws.onclose = () => {
       clearInterval(pingTimer);
-      setStatus('', 'Reconnecting...');
+      setStatus('', 'Retry');
       setTimeout(connectBroker, 2000);
     };
   }
@@ -2536,13 +2590,13 @@
 
     if (data.type === 'HELLO') {
       if (isNew) {
-        pushChatMessage(senderCode, { type: 'system', text: `${chat.name} (#${senderCode}) joined the chat.` });
-        triggerVisualAlert(senderCode, chat.name, 'Started a new encrypted chat with you');
+        pushChatMessage(senderCode, { type: 'system', text: `${chat.name} (#${senderCode}) connected` });
+        triggerVisualAlert(senderCode, chat.name, 'Started a new chat with you');
       }
       if (!activeChatCode) selectChat(senderCode);
       else renderChatList();
 
-      setStatus('connected', `${chats.size} Active`);
+      setStatus('connected', 'Online');
       const mySafeName = getSafeDisplayName(document.getElementById('displayName').value, myCode);
       sendPublishPacket(
         TOPIC_PREFIX + senderCode,
@@ -2550,25 +2604,28 @@
       );
     } else if (data.type === 'ACK') {
       clearInterval(chat.retryTimer);
-      setStatus('connected', `${chats.size} Active`);
+      setStatus('connected', 'Online');
       renderChatList();
       if (activeChatCode === senderCode) renderActiveChat();
-    } else if (data.type === 'MSG' && typeof data.cipher === 'string') {
+    } else if (data.type === 'MSG') {
       clearInterval(chat.retryTimer);
       if (isNew) {
-        pushChatMessage(senderCode, { type: 'system', text: `${chat.name} (#${senderCode}) started a chat.` });
+        pushChatMessage(senderCode, { type: 'system', text: `${chat.name} (#${senderCode}) started a chat` });
       }
-      const key = getValidKey();
-      const decrypted = vigenereAscii(data.cipher, key, true);
+      const messageText = typeof data.text === 'string'
+        ? data.text
+        : (typeof data.cipher === 'string' ? decodeWireText(data.cipher) : '');
+      if (!messageText) return;
+
       pushChatMessage(senderCode, {
         type: 'received',
         sender: chat.name,
-        text: decrypted,
-        meta: `Decrypted [${key}] • ${data.cipher}`
+        text: messageText,
+        time: formatTimeNow()
       });
       if (!activeChatCode) selectChat(senderCode);
-      triggerVisualAlert(senderCode, chat.name, decrypted);
-      setStatus('connected', `${chats.size} Active`);
+      triggerVisualAlert(senderCode, chat.name, messageText);
+      setStatus('connected', 'Online');
     }
   }
 
@@ -2595,7 +2652,7 @@
       if (wasUnknownMember) {
         pushChatMessage(groupCode, {
           type: 'system',
-          text: `${senderSafeName} (#${senderCode}) joined the group.`
+          text: `${senderSafeName} joined the group`
         });
       }
       announceGroupPresence(groupCode, false);
@@ -2608,11 +2665,11 @@
       delete groupChat.members[senderCode];
       pushChatMessage(groupCode, {
         type: 'system',
-        text: `${senderSafeName} (#${senderCode}) left the group.`
+        text: `${senderSafeName} left the group`
       });
       renderChatList();
       if (activeChatCode === groupCode) renderActiveChat();
-    } else if (data.type === 'GROUP_MSG' && typeof data.cipher === 'string') {
+    } else if (data.type === 'GROUP_MSG') {
       if (data.msgId && seenGroupMsgIds.has(data.msgId)) return;
       if (data.msgId) {
         seenGroupMsgIds.add(data.msgId);
@@ -2622,16 +2679,19 @@
         }
       }
 
-      const key = getValidKey();
-      const decrypted = vigenereAscii(data.cipher, key, true);
+      const messageText = typeof data.text === 'string'
+        ? data.text
+        : (typeof data.cipher === 'string' ? decodeWireText(data.cipher) : '');
+      if (!messageText) return;
+
       pushChatMessage(groupCode, {
         type: 'received',
-        sender: `${senderSafeName} (#${senderCode.slice(-4)})`,
-        text: decrypted,
-        meta: `Group Decrypted [${key}] • ${data.cipher}`
+        sender: senderSafeName,
+        text: messageText,
+        time: formatTimeNow()
       });
-      triggerVisualAlert(groupCode, `${groupChat.name} • ${senderSafeName}`, decrypted);
-      setStatus('connected', `${chats.size} Active`);
+      triggerVisualAlert(groupCode, `${groupChat.name} • ${senderSafeName}`, messageText);
+      setStatus('connected', 'Online');
     }
   }
 
@@ -2665,10 +2725,10 @@
     const isNew = !chats.has(target);
     const chat = getOrCreateChat(target, '', '', false);
     if (isNew) {
-      pushChatMessage(target, { type: 'system', text: `Linking with #${target}...` });
+      pushChatMessage(target, { type: 'system', text: `Connected with #${target}` });
     }
     selectChat(target);
-    setStatus('connected', `${chats.size} Active`);
+    setStatus('connected', 'Online');
 
     const mySafeName = getSafeDisplayName(rawName, myCode);
     clearInterval(chat.retryTimer);
@@ -2693,12 +2753,11 @@
     }
 
     const input = document.getElementById('msgInput');
-    const raw = input.value.replace(/[^\x20-\x7E]/g, '').trim();
+    const raw = input.value.trim();
     if (!raw || !ws || ws.readyState !== WebSocket.OPEN) return;
 
     const mySafeName = getSafeDisplayName(rawName, myCode);
-    const key = getValidKey();
-    const encrypted = vigenereAscii(raw, key, false);
+    const encoded = encodeWireText(raw);
     const targetChat = chats.get(activeChatCode);
     if (!targetChat) return;
 
@@ -2717,7 +2776,8 @@
           from: myCode,
           name: mySafeName,
           ntfy: getOutgoingNtfyTopic(),
-          cipher: encrypted
+          text: raw,
+          cipher: encoded
         })
       );
 
@@ -2729,9 +2789,9 @@
 
       pushChatMessage(activeChatCode, {
         type: 'sent',
-        sender: `${mySafeName} (You)`,
+        sender: mySafeName,
         text: raw,
-        meta: `Group Encrypted [${key}] • ${encrypted}`
+        time: formatTimeNow()
       });
     } else {
       sendPublishPacket(
@@ -2741,7 +2801,8 @@
           from: myCode,
           name: mySafeName,
           ntfy: getOutgoingNtfyTopic(),
-          cipher: encrypted
+          text: raw,
+          cipher: encoded
         })
       );
 
@@ -2751,9 +2812,9 @@
 
       pushChatMessage(activeChatCode, {
         type: 'sent',
-        sender: `${mySafeName} (You)`,
+        sender: mySafeName,
         text: raw,
-        meta: `Encrypted [${key}] • ${encrypted}`
+        time: formatTimeNow()
       });
     }
 
@@ -2781,15 +2842,15 @@
     } catch {}
   }
 
-  /* --- WIRE UP ALL BUTTONS & INPUT LISTENERS SAFELY --- */
+  /* --- WIRE UP ALL BUTTONS & INPUT LISTENERS --- */
   function bindAllEvents() {
+    document.getElementById('railChatsBtn').addEventListener('click', showMobileSidebar);
     document.getElementById('accountBtn').addEventListener('click', openAccountModal);
     document.getElementById('notifBtn').addEventListener('click', openNotifInstructions);
     document.getElementById('qrBtn').addEventListener('click', openQrModal);
     document.getElementById('copyCodeBtn').addEventListener('click', copyMyCode);
 
-    document.getElementById('displayName').addEventListener('input', () => onProfileFieldChange(false));
-    document.getElementById('cipherKey').addEventListener('input', () => onProfileFieldChange(true));
+    document.getElementById('displayName').addEventListener('input', onNameFieldChange);
 
     const partnerInput = document.getElementById('partnerCodeInput');
     partnerInput.addEventListener('input', () => {
@@ -2885,7 +2946,7 @@
     });
   }
 
-  /* --- IMMEDIATE INITIALIZATION --- */
+  /* --- INITIALIZATION --- */
   bindAllEvents();
   const restored = tryRestoreSavedSession();
   if (restored) {

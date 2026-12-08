@@ -155,6 +155,7 @@
       font-size: 9.5px;
       color: var(--muted);
       text-align: center;
+      cursor: pointer;
     }
     .status-dot {
       width: 9px;
@@ -1331,7 +1332,7 @@
     </div>
 
     <div class="rail-bottom">
-      <div class="rail-status-wrap" title="Connection Status">
+      <div class="rail-status-wrap" id="statusWrap" title="Connection Status (Click to reconnect)">
         <span id="statusDot" class="status-dot"></span>
         <span id="statusText">...</span>
       </div>
@@ -1612,9 +1613,15 @@
 <script>
   const APP_URL = 'https://stick489.github.io/Ultrasonic-messenger/';
   const BASE_TITLE = 'Ultrasonic Messenger';
-  const BROKER_URL = 'wss://broker.emqx.io:8084/mqtt';
-  const TOPIC_PREFIX = 'vig8_chat_room/';
-  const GROUP_TOPIC_PREFIX = 'vig8_group_room/';
+  const BROKER_URLS = [
+    'wss://broker.emqx.io:8084/mqtt',
+    'wss://broker.hivemq.com:8884/mqtt'
+  ];
+  let brokerIndex = 0;
+
+  const TOPIC_PREFIX = 'umsg_v10_chat/';
+  const INVITE_PREFIX = 'umsg_v10_inv/';
+  const GROUP_TOPIC_PREFIX = 'umsg_v10_grp/';
   const FORMSUBMIT_DIRECT = 'https://formsubmit.co/';
   const STORAGE_ACCOUNTS_KEY = 'ultrasonic_accounts_v2';
   const STORAGE_ACTIVE_SESSION_KEY = 'ultrasonic_active_session_v2';
@@ -1623,6 +1630,7 @@
   let mqttReady = false;
   let outboundQueue = [];
   let pingTimer = null;
+  let connectTimeoutTimer = null;
   let myCode = '';
   let rxBuffer = new Uint8Array(0);
   let emailAlertsEnabled = true;
@@ -1633,7 +1641,7 @@
 
   const chats = new Map();
   let activeChatCode = null;
-  const seenGroupMsgIds = new Set();
+  const seenMsgIds = new Set();
 
   /* --- SAFE STORAGE HELPERS --- */
   const memoryFallback = {};
@@ -1686,6 +1694,17 @@
 
   function formatTimeNow() {
     return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function markSeenMsg(id) {
+    if (!id) return false;
+    if (seenMsgIds.has(id)) return true;
+    seenMsgIds.add(id);
+    if (seenMsgIds.size > 800) {
+      const first = seenMsgIds.values().next().value;
+      seenMsgIds.delete(first);
+    }
+    return false;
   }
 
   /* --- BINARY-SAFE BASE64 & PASSWORD SCRAMBLER --- */
@@ -1852,11 +1871,7 @@
       resetChatPaneToEmpty();
     }
 
-    if (ws) {
-      try { ws.close(); } catch {}
-    } else {
-      connectBroker();
-    }
+    reconnectBrokerNow();
   }
 
   function resetChatPaneToEmpty() {
@@ -2016,6 +2031,7 @@
     document.getElementById('authPassword').value = '';
     switchAuthTab('login');
     document.getElementById('authModal').classList.remove('hidden');
+    reconnectBrokerNow();
   }
 
   function exportAccountBackup() {
@@ -2027,7 +2043,7 @@
 
     const backupObj = {
       app: 'UltrasonicMessenger',
-      version: 9,
+      version: 10,
       username: currentAccount.username,
       record
     };
@@ -2667,6 +2683,9 @@
         JSON.stringify({ type: 'GROUP_LEAVE', groupCode: code, from: myCode, name: mySafeName })
       );
       unsubscribeFromGroupTopic(code);
+    } else {
+      // Clear retained invite beacon if we created it
+      sendPublishPacket(`${INVITE_PREFIX}${code}/${myCode}`, '', true);
     }
 
     chats.delete(code);
@@ -2962,14 +2981,19 @@
     }
   }
 
-  /* --- STREAMING MQTT 3.1.1 BINARY ENGINE WITH OUTBOUND QUEUE --- */
+  /* --- STREAMING MQTT 3.1.1 BINARY ENGINE (QoS 1 + RETAINED INVITES + DUAL BROKER) --- */
   const enc = new TextEncoder();
   const dec = new TextDecoder();
   let packetIdCounter = 1;
+  let primarySubPacketId = 0;
 
   function nextPacketId() {
     packetIdCounter = (packetIdCounter % 65000) + 1;
-    return new Uint8Array([(packetIdCounter >> 8) & 0xff, packetIdCounter & 0xff]);
+    return packetIdCounter;
+  }
+
+  function packetIdBytes(id) {
+    return new Uint8Array([(id >> 8) & 0xff, id & 0xff]);
   }
 
   function mqttStr(str) {
@@ -3010,38 +3034,51 @@
     ws.send(buildPacket(0x10, [mqttStr('MQTT'), new Uint8Array([0x04, 0x02, 0x00, 0x3c]), mqttStr(clientId)]));
   }
 
-  function sendSubscribePacket(topic) {
-    if (!ws || ws.readyState !== WebSocket.OPEN) return;
-    ws.send(buildPacket(0x82, [nextPacketId(), mqttStr(topic), new Uint8Array([0x00])]));
+  function sendSubscribePacket(topic, qos = 1) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return 0;
+    const pid = nextPacketId();
+    ws.send(buildPacket(0x82, [packetIdBytes(pid), mqttStr(topic), new Uint8Array([qos])]));
+    return pid;
   }
 
   function sendUnsubscribePacket(topic) {
     if (!ws || ws.readyState !== WebSocket.OPEN) return;
-    ws.send(buildPacket(0xa2, [nextPacketId(), mqttStr(topic)]));
+    ws.send(buildPacket(0xa2, [packetIdBytes(nextPacketId()), mqttStr(topic)]));
+  }
+
+  function sendPubackPacket(pid) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    ws.send(buildPacket(0x40, [packetIdBytes(pid)]));
   }
 
   function subscribeToGroupTopic(groupCode) {
-    sendSubscribePacket(GROUP_TOPIC_PREFIX + groupCode);
+    sendSubscribePacket(GROUP_TOPIC_PREFIX + groupCode, 1);
   }
 
   function unsubscribeFromGroupTopic(groupCode) {
     sendUnsubscribePacket(GROUP_TOPIC_PREFIX + groupCode);
   }
 
-  function sendPublishPacket(topic, message) {
+  function transmitPublishRaw(topic, message, retain = false) {
+    const header = 0x32 | (retain ? 0x01 : 0x00); // QoS 1 + optional retain
+    const pid = nextPacketId();
+    ws.send(buildPacket(header, [mqttStr(topic), packetIdBytes(pid), enc.encode(message)]));
+  }
+
+  function sendPublishPacket(topic, message, retain = false) {
     if (!ws || ws.readyState !== WebSocket.OPEN || !mqttReady) {
-      outboundQueue.push({ topic, message });
-      if (outboundQueue.length > 60) outboundQueue.shift();
+      outboundQueue.push({ topic, message, retain });
+      if (outboundQueue.length > 80) outboundQueue.shift();
       return;
     }
-    ws.send(buildPacket(0x30, [mqttStr(topic), enc.encode(message)]));
+    transmitPublishRaw(topic, message, retain);
   }
 
   function flushOutboundQueue() {
     if (!ws || ws.readyState !== WebSocket.OPEN || !mqttReady) return;
     while (outboundQueue.length > 0) {
       const item = outboundQueue.shift();
-      ws.send(buildPacket(0x30, [mqttStr(item.topic), enc.encode(item.message)]));
+      transmitPublishRaw(item.topic, item.message, item.retain);
     }
   }
 
@@ -3051,6 +3088,14 @@
     merged.set(chunk, rxBuffer.length);
     rxBuffer = merged;
     parseRxBuffer();
+  }
+
+  function markBrokerSubscribedAndReady() {
+    if (mqttReady) return;
+    mqttReady = true;
+    flushOutboundQueue();
+    document.getElementById('connectBtn').disabled = false;
+    setStatus('connected', 'Online');
   }
 
   function parseRxBuffer() {
@@ -3075,28 +3120,45 @@
       const body = packet.slice(idx);
 
       if (type === 0x20) {
-        mqttReady = true;
-        sendSubscribePacket(TOPIC_PREFIX + myCode);
+        // CONNACK received -> subscribe to direct inbox + wildcard retained invites + existing groups
+        clearTimeout(connectTimeoutTimer);
+        primarySubPacketId = sendSubscribePacket(TOPIC_PREFIX + myCode, 1);
+        sendSubscribePacket(`${INVITE_PREFIX}${myCode}/+`, 1);
+
         for (const [code, chat] of chats.entries()) {
           if (chat.isGroup) {
             subscribeToGroupTopic(code);
             announceGroupPresence(code, false);
           }
         }
-        flushOutboundQueue();
-        document.getElementById('connectBtn').disabled = false;
-        setStatus('connected', 'Online');
+
+        // Fallback ready timer in case SUBACK is delayed
+        setTimeout(markBrokerSubscribedAndReady, 350);
 
         clearInterval(pingTimer);
         pingTimer = setInterval(() => {
           if (ws && ws.readyState === WebSocket.OPEN) ws.send(new Uint8Array([0xc0, 0x00]));
-        }, 25000);
+        }, 20000);
+      } else if (type === 0x90) {
+        // SUBACK received -> broker has confirmed our subscription!
+        const ackPid = (body[0] << 8) | body[1];
+        if (ackPid === primarySubPacketId) {
+          markBrokerSubscribedAndReady();
+        }
       } else if (type === 0x30) {
+        // PUBLISH received
+        const qos = (flags >> 1) & 0x03;
         const topicLen = (body[0] << 8) | body[1];
         const topic = dec.decode(body.slice(2, 2 + topicLen));
         let payloadStart = 2 + topicLen;
-        if (((flags >> 1) & 0x03) > 0) payloadStart += 2;
+        if (qos > 0) {
+          const pubPid = (body[payloadStart] << 8) | body[payloadStart + 1];
+          payloadStart += 2;
+          if (qos === 1) sendPubackPacket(pubPid);
+        }
         const payloadText = dec.decode(body.slice(payloadStart));
+        if (!payloadText) continue;
+
         if (topic.startsWith(GROUP_TOPIC_PREFIX)) {
           handleIncomingGroupPayload(topic.slice(GROUP_TOPIC_PREFIX.length), payloadText);
         } else {
@@ -3106,25 +3168,48 @@
     }
   }
 
+  function reconnectBrokerNow() {
+    if (ws) {
+      try { ws.onclose = null; ws.close(); } catch {}
+      ws = null;
+    }
+    connectBroker();
+  }
+
   function connectBroker() {
+    if (!myCode) return;
     setStatus('', 'Sync');
     mqttReady = false;
     rxBuffer = new Uint8Array(0);
+    clearTimeout(connectTimeoutTimer);
+
+    const url = BROKER_URLS[brokerIndex % BROKER_URLS.length];
     try {
-      ws = new WebSocket(BROKER_URL, 'mqtt');
+      ws = new WebSocket(url, 'mqtt');
       ws.binaryType = 'arraybuffer';
     } catch {
+      brokerIndex++;
       setStatus('error', 'Off');
+      setTimeout(connectBroker, 2000);
       return;
     }
 
-    ws.onopen = () => sendConnectPacket('v9_' + myCode + '_' + Math.floor(Math.random() * 99999));
+    connectTimeoutTimer = setTimeout(() => {
+      if (!mqttReady) {
+        brokerIndex++;
+        reconnectBrokerNow();
+      }
+    }, 6000);
+
+    ws.onopen = () => sendConnectPacket('um10_' + myCode + '_' + Math.floor(Math.random() * 999999));
     ws.onmessage = (evt) => appendRxBytes(new Uint8Array(evt.data));
+    ws.onerror = () => {};
     ws.onclose = () => {
       mqttReady = false;
       clearInterval(pingTimer);
+      clearTimeout(connectTimeoutTimer);
       setStatus('', 'Retry');
-      setTimeout(connectBroker, 2000);
+      setTimeout(connectBroker, 1800);
     };
   }
 
@@ -3144,6 +3229,9 @@
     const mySafeName = getSafeDisplayName(document.getElementById('displayName').value, myCode);
 
     if (data.type === 'HELLO') {
+      // Clear retained invite beacon so it doesn't re-trigger on future reloads
+      sendPublishPacket(`${INVITE_PREFIX}${myCode}/${senderCode}`, '', true);
+
       if (isNew) {
         pushChatMessage(senderCode, { type: 'system', text: `${chat.name} (#${senderCode}) connected` });
         triggerVisualAlert(senderCode, chat.name, 'Started a new chat with you');
@@ -3160,6 +3248,8 @@
         JSON.stringify({ type: 'ACK', from: myCode, name: mySafeName, email: getOutgoingAlertEmail() })
       );
     } else if (data.type === 'ACK') {
+      // Also clear our retained invite beacon to them since they acknowledged
+      sendPublishPacket(`${INVITE_PREFIX}${senderCode}/${myCode}`, '', true);
       setStatus('connected', 'Online');
       renderChatList();
       if (activeChatCode === senderCode) renderActiveChat();
@@ -3170,6 +3260,8 @@
       ChatGames.handleIncomingSync(senderCode, data);
       setStatus('connected', 'Online');
     } else if (data.type === 'MSG') {
+      if (data.msgId && markSeenMsg(data.msgId)) return;
+
       if (isNew) {
         pushChatMessage(senderCode, { type: 'system', text: `${chat.name} (#${senderCode}) started a chat` });
       }
@@ -3178,7 +3270,6 @@
         : (typeof data.cipher === 'string' ? decodeWireText(data.cipher) : '');
       if (!messageText) return;
 
-      // Always reply with ACK so the sender also sees the chat confirmed
       sendPublishPacket(
         TOPIC_PREFIX + senderCode,
         JSON.stringify({ type: 'ACK', from: myCode, name: mySafeName, email: getOutgoingAlertEmail() })
@@ -3243,14 +3334,7 @@
       ChatGames.handleIncomingSync(groupCode, data);
       setStatus('connected', 'Online');
     } else if (data.type === 'GROUP_MSG') {
-      if (data.msgId && seenGroupMsgIds.has(data.msgId)) return;
-      if (data.msgId) {
-        seenGroupMsgIds.add(data.msgId);
-        if (seenGroupMsgIds.size > 500) {
-          const first = seenGroupMsgIds.values().next().value;
-          seenGroupMsgIds.delete(first);
-        }
-      }
+      if (data.msgId && markSeenMsg(data.msgId)) return;
 
       const messageText = typeof data.text === 'string'
         ? data.text
@@ -3304,12 +3388,19 @@
     selectChat(target);
 
     const mySafeName = getSafeDisplayName(rawName, myCode);
+    const helloPayload = JSON.stringify({
+      type: 'HELLO',
+      from: myCode,
+      name: mySafeName,
+      email: getOutgoingAlertEmail()
+    });
+
+    // Publish retained invite beacon so even if the partner opens the page later, they receive it immediately
+    sendPublishPacket(`${INVITE_PREFIX}${target}/${myCode}`, helloPayload, true);
+
     clearInterval(chat.retryTimer);
     const sendHello = () => {
-      sendPublishPacket(
-        TOPIC_PREFIX + target,
-        JSON.stringify({ type: 'HELLO', from: myCode, name: mySafeName, email: getOutgoingAlertEmail() })
-      );
+      sendPublishPacket(TOPIC_PREFIX + target, helloPayload, false);
     };
     sendHello();
     chat.retryTimer = setInterval(() => {
@@ -3341,9 +3432,9 @@
     if (!targetChat) return;
 
     const msgId = `${myCode}_${Date.now()}_${generateRandomSuffix()}`;
+    markSeenMsg(msgId);
 
     if (targetChat.isGroup) {
-      seenGroupMsgIds.add(msgId);
       recordGroupMember(targetChat, myCode, mySafeName, getOutgoingAlertEmail());
 
       sendPublishPacket(
@@ -3375,12 +3466,15 @@
         time: formatTimeNow()
       });
     } else {
-      // Also send HELLO if partner hasn't ACKed yet so their chat room opens immediately
       if (!targetChat.acked) {
-        sendPublishPacket(
-          TOPIC_PREFIX + activeChatCode,
-          JSON.stringify({ type: 'HELLO', from: myCode, name: mySafeName, email: getOutgoingAlertEmail() })
-        );
+        const helloPayload = JSON.stringify({
+          type: 'HELLO',
+          from: myCode,
+          name: mySafeName,
+          email: getOutgoingAlertEmail()
+        });
+        sendPublishPacket(TOPIC_PREFIX + activeChatCode, helloPayload, false);
+        sendPublishPacket(`${INVITE_PREFIX}${activeChatCode}/${myCode}`, helloPayload, true);
       }
 
       sendPublishPacket(
@@ -4326,6 +4420,10 @@
     document.getElementById('notifBtn').addEventListener('click', openNotifModal);
     document.getElementById('qrBtn').addEventListener('click', openQrModal);
     document.getElementById('copyCodeBtn').addEventListener('click', copyMyCode);
+    document.getElementById('statusWrap').addEventListener('click', () => {
+      brokerIndex++;
+      reconnectBrokerNow();
+    });
 
     document.getElementById('displayName').addEventListener('input', onNameFieldChange);
 
@@ -4442,15 +4540,15 @@
   bindAllEvents();
 
   const restored = tryRestoreSavedSession();
-  if (restored) {
-    connectBroker();
-  } else {
+  if (!restored) {
     myCode = generatePersonalCode();
     document.getElementById('myCode').innerText = myCode;
     validateNameUI();
     syncEmailUI();
     syncAccountUI();
     document.getElementById('authModal').classList.remove('hidden');
+    // Connect to the MQTT broker immediately in the background so incoming invites work right away
+    connectBroker();
   }
 </script>
 </body>

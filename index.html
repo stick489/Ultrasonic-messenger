@@ -1099,7 +1099,6 @@
   let currentAccount = null;
   let authMode = 'login';
 
-  // Map of code -> { code, isGroup, name, ntfyTopic, members: { [memberCode]: { name, ntfyTopic } }, messages: [], unread: 0, retryTimer: null }
   const chats = new Map();
   let activeChatCode = null;
   const seenGroupMsgIds = new Set();
@@ -1119,7 +1118,6 @@
     catch { delete memoryFallback[key]; }
   }
 
-  // Personal codes start with 1-8; Group codes start with 9
   function generatePersonalCode() {
     try {
       const arr = new Uint32Array(1);
@@ -1154,7 +1152,28 @@
     }
   }
 
-  /* --- PURE-JS PASSWORD SCRAMBLER --- */
+  /* --- BINARY-SAFE BASE64 & PASSWORD SCRAMBLER --- */
+  function bytesToBase64(uint8) {
+    let bin = '';
+    const chunkSize = 0x8000;
+    for (let i = 0; i < uint8.length; i += chunkSize) {
+      const sub = uint8.subarray(i, i + chunkSize);
+      for (let j = 0; j < sub.length; j++) {
+        bin += String.fromCharCode(sub[j] & 0xff);
+      }
+    }
+    return btoa(bin);
+  }
+
+  function base64ToBytes(b64) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+      bytes[i] = bin.charCodeAt(i) & 0xff;
+    }
+    return bytes;
+  }
+
   function hashPassword(password, salt) {
     const input = salt + ':' + password;
     let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
@@ -1174,21 +1193,19 @@
     const keyBytes = new TextEncoder().encode(password || 'default');
     const out = new Uint8Array(bytes.length);
     for (let i = 0; i < bytes.length; i++) {
-      out[i] = bytes[i] ^ keyBytes[i % keyBytes.length] ^ ((i * 31) & 0xff);
+      out[i] = (bytes[i] ^ keyBytes[i % keyBytes.length] ^ ((i * 31) & 0xff)) & 0xff;
     }
-    let bin = '';
-    for (let i = 0; i < out.length; i++) bin += String.fromCharCode(out[i]);
-    return btoa(bin);
+    return bytesToBase64(out);
   }
 
   function decodePayloadWithPassword(b64, password) {
-    const bin = atob(b64);
-    const bytes = new Uint8Array(bin.length);
+    const raw = base64ToBytes(b64);
     const keyBytes = new TextEncoder().encode(password || 'default');
-    for (let i = 0; i < bin.length; i++) {
-      bytes[i] = bin.charCodeAt(i) ^ keyBytes[i % keyBytes.length] ^ ((i * 31) & 0xff);
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) {
+      out[i] = (raw[i] ^ keyBytes[i % keyBytes.length] ^ ((i * 31) & 0xff)) & 0xff;
     }
-    const json = new TextDecoder().decode(bytes);
+    const json = new TextDecoder().decode(out);
     return JSON.parse(json);
   }
 
@@ -1250,9 +1267,9 @@
       const state = decodePayloadWithPassword(record.data, password);
       currentAccount = { username, password };
       applyLoadedAccountState(state);
+      persistCurrentAccount();
       return true;
     } catch {
-      safeRemoveItem(STORAGE_ACTIVE_SESSION_KEY);
       return false;
     }
   }
@@ -1262,7 +1279,8 @@
     chats.clear();
     activeChatCode = null;
 
-    myCode = (/^\d{8}$/.test(state.myCode) && !isGroupCode(state.myCode)) ? state.myCode : generatePersonalCode();
+    // Preserve the user's saved 8-digit code permanently (never overwrite a valid saved 8-digit code)
+    myCode = /^\d{8}$/.test(String(state.myCode || '')) ? String(state.myCode) : generatePersonalCode();
     document.getElementById('myCode').innerText = myCode;
     document.getElementById('displayName').value = state.displayName || '';
     document.getElementById('cipherKey').value = (state.cipherKey || 'NOVA').toUpperCase();
@@ -1391,7 +1409,7 @@
 
       syncAccountUI();
       document.getElementById('authModal').classList.add('hidden');
-      showToast(myCode, 'Account Created', `All chats and groups are now saved for ${rawUser}.`);
+      showToast(myCode, 'Account Created', `Your 8-digit code #${myCode} and chats are now saved.`);
       if (!ws) connectBroker();
     } else {
       const record = store[rawUser];
@@ -1408,8 +1426,9 @@
         currentAccount = { username: rawUser, password };
         saveActiveSessionToken(rawUser, password);
         applyLoadedAccountState(state);
+        persistCurrentAccount();
         document.getElementById('authModal').classList.add('hidden');
-        showToast(myCode, 'Welcome Back!', `Restored ${chats.size} saved chat(s) & group(s).`);
+        showToast(myCode, 'Welcome Back!', `Restored code #${myCode} and ${chats.size} chat(s).`);
       } catch {
         errEl.innerText = 'Could not unlock account data.';
       }
@@ -1468,13 +1487,14 @@
 
   function exportAccountBackup() {
     if (!currentAccount) return;
+    persistCurrentAccount();
     const store = getAccountsStore();
     const record = store[currentAccount.username];
     if (!record) return;
 
     const backupObj = {
       app: 'UltrasonicMessenger',
-      version: 3,
+      version: 4,
       username: currentAccount.username,
       record
     };
@@ -2395,7 +2415,6 @@
 
       if (type === 0x20) {
         sendSubscribePacket(TOPIC_PREFIX + myCode);
-        // Re-subscribe to all saved groups
         for (const [code, chat] of chats.entries()) {
           if (chat.isGroup) {
             subscribeToGroupTopic(code);
@@ -2519,7 +2538,6 @@
           text: `${senderSafeName} (#${senderCode}) joined the group.`
         });
       }
-      // Reply with our presence & group name so the newcomer learns the group's name and current members
       announceGroupPresence(groupCode, false);
       renderChatList();
       if (activeChatCode === groupCode) renderActiveChat();
@@ -2579,7 +2597,6 @@
 
     input.value = '';
 
-    // Codes starting with 9 are Group Chats!
     if (isGroupCode(target)) {
       joinExistingGroup(target);
       return;
@@ -2644,7 +2661,6 @@
         })
       );
 
-      // Push ntfy alert to all known group members who enabled alerts
       for (const [memberCode, info] of Object.entries(targetChat.members || {})) {
         if (memberCode !== myCode && info && info.ntfyTopic) {
           pushToPartnerNtfy(info.ntfyTopic, mySafeName, myCode, targetChat.name);
@@ -2802,6 +2818,11 @@
         renderChatList();
         updateTabBadge();
       }
+    });
+
+    // Save state cleanly right before page unload/reload
+    window.addEventListener('beforeunload', () => {
+      persistCurrentAccount();
     });
   }
 

@@ -1564,7 +1564,10 @@
     <div class="divider-or">or</div>
 
     <button class="btn-secondary" id="guestBtn" type="button" style="width:100%; margin-bottom:8px;">Continue as Guest</button>
-    <button class="btn-secondary" id="importTriggerBtn1" type="button" style="width:100%;">Restore from Backup File</button>
+    <div class="modal-btn-row">
+      <button class="btn-secondary" id="importTriggerBtn1" type="button" style="flex:1;">Restore Backup</button>
+      <button class="btn-danger" id="adminResetBtn1" type="button" style="flex:1;">Admin Reset</button>
+    </div>
     <input type="file" id="importBackupInput" accept=".json" style="display:none;" />
   </div>
 </div>
@@ -1590,10 +1593,30 @@
       <button class="btn-primary" id="exportBackupBtn" type="button" style="flex:1;">Export Backup</button>
       <button class="btn-secondary" id="importTriggerBtn2" type="button" style="flex:1;">Import Backup</button>
     </div>
-    <div class="modal-btn-row">
+    <div class="modal-btn-row" style="margin-bottom:8px;">
       <button class="btn-danger" id="logoutBtn" type="button" style="flex:1;">Log Out</button>
       <button class="btn-secondary" id="closeProfileBtn" type="button" style="flex:1;">Done</button>
     </div>
+    <button class="btn-danger" id="adminResetBtn2" type="button" style="width:100%; font-size:12px;">Admin Reset All Accounts &amp; Codes</button>
+  </div>
+</div>
+
+<!-- Password-Protected Admin Reset Modal -->
+<div class="modal-backdrop hidden" id="adminResetModal">
+  <div class="modal-card">
+    <h3>Admin Account Reset</h3>
+    <p>Enter the admin password to reset all saved account data and assign every account a fresh 8-digit code starting with <strong>1–8</strong>.</p>
+
+    <div class="auth-form">
+      <div>
+        <label>Admin Password</label>
+        <input type="password" class="modal-input" id="adminPassInput" placeholder="Enter admin password..." autocomplete="off" />
+      </div>
+      <div class="auth-error" id="adminResetError"></div>
+      <button class="btn-danger" id="confirmAdminResetBtn" type="button" style="width:100%;">Reset All Accounts &amp; Assign 1–8 Codes</button>
+    </div>
+
+    <button class="btn-secondary" id="cancelAdminResetBtn" type="button" style="width:100%;">Cancel</button>
   </div>
 </div>
 
@@ -1614,6 +1637,7 @@
   const APP_URL = 'https://stick489.github.io/Ultrasonic-messenger/';
   const BASE_TITLE = 'Ultrasonic Messenger';
   const BROKER_URL = 'wss://broker.emqx.io:8084/mqtt';
+  const ADMIN_RESET_PASS = 'y13234y23rtrgw4gytiwtrefuhwr4prgy';
 
   const TOPIC_PREFIX = 'umsg_v10_chat/';
   const INVITE_PREFIX = 'umsg_v10_inv/';
@@ -1639,7 +1663,7 @@
   let activeChatCode = null;
   const seenMsgIds = new Set();
 
-  /* --- SAFE STORAGE HELPERS (Multi-tab session safe) --- */
+  /* --- SAFE STORAGE HELPERS (Per-tab session isolated) --- */
   const memoryFallback = {};
   function safeGetItem(key) {
     try { return window.localStorage.getItem(key); }
@@ -1655,28 +1679,16 @@
   }
 
   function safeGetTabSession(key) {
-    try {
-      const tabVal = window.sessionStorage.getItem(key);
-      if (tabVal) return tabVal;
-      const sharedVal = safeGetItem(key);
-      if (sharedVal) {
-        window.sessionStorage.setItem(key, sharedVal);
-        return sharedVal;
-      }
-      return null;
-    } catch {
-      return safeGetItem(key);
-    }
+    try { return window.sessionStorage.getItem(key); }
+    catch { return null; }
   }
 
   function safeSetTabSession(key, val) {
     try { window.sessionStorage.setItem(key, val); } catch {}
-    safeSetItem(key, val);
   }
 
   function safeRemoveTabSession(key) {
     try { window.sessionStorage.removeItem(key); } catch {}
-    safeRemoveItem(key);
   }
 
   function generatePersonalCode() {
@@ -1687,6 +1699,11 @@
     } catch {
       return String(Math.floor(10000000 + Math.random() * 80000000));
     }
+  }
+
+  function normalizePersonalCode(rawCode) {
+    const clean = String(rawCode || '').trim();
+    return /^[1-8]\d{7}$/.test(clean) ? clean : generatePersonalCode();
   }
 
   function generateGroupCode() {
@@ -1785,7 +1802,7 @@
     return JSON.parse(json);
   }
 
-  /* --- ACCOUNT STORAGE & SESSION LOGIC --- */
+  /* --- ACCOUNT STORAGE, ADMIN RESET & SESSION LOGIC --- */
   function getAccountsStore() {
     try { return JSON.parse(safeGetItem(STORAGE_ACCOUNTS_KEY) || '{}'); }
     catch { return {}; }
@@ -1808,7 +1825,7 @@
       });
     }
     return {
-      myCode,
+      myCode: normalizePersonalCode(myCode),
       displayName: document.getElementById('displayName').value,
       emailAlertsEnabled,
       myAlertEmail,
@@ -1823,11 +1840,38 @@
     const record = store[currentAccount.username];
     if (!record) return;
     record.data = encodePayloadWithPassword(buildSerializableState(), currentAccount.password);
+    delete record.mustReset;
+    delete record.forcedCode;
     setAccountsStore(store);
   }
 
   function saveActiveSessionToken(username, password) {
     safeSetTabSession(STORAGE_ACTIVE_SESSION_KEY, JSON.stringify({ username, password }));
+  }
+
+  function unlockAccountRecord(username, password, record) {
+    if (record.mustReset || !record.data) {
+      const assignedCode = normalizePersonalCode(record.forcedCode);
+      const freshState = {
+        myCode: assignedCode,
+        displayName: username,
+        emailAlertsEnabled: true,
+        myAlertEmail: '',
+        chats: [],
+        updatedAt: Date.now()
+      };
+      currentAccount = { username, password };
+      applyLoadedAccountState(freshState);
+      persistCurrentAccount();
+      return freshState;
+    }
+
+    const state = decodePayloadWithPassword(record.data, password);
+    state.myCode = normalizePersonalCode(state.myCode);
+    currentAccount = { username, password };
+    applyLoadedAccountState(state);
+    persistCurrentAccount();
+    return state;
   }
 
   function tryRestoreSavedSession() {
@@ -1839,10 +1883,7 @@
       const record = store[username];
       if (!record || hashPassword(password, record.salt) !== record.passHash) return false;
 
-      const state = decodePayloadWithPassword(record.data, password);
-      currentAccount = { username, password };
-      applyLoadedAccountState(state);
-      persistCurrentAccount();
+      unlockAccountRecord(username, password, record);
       return true;
     } catch {
       return false;
@@ -1854,8 +1895,7 @@
     chats.clear();
     activeChatCode = null;
 
-    const cleanSavedCode = String(state.myCode || '').trim();
-    myCode = /^\d{8}$/.test(cleanSavedCode) ? cleanSavedCode : generatePersonalCode();
+    myCode = normalizePersonalCode(state.myCode);
     document.getElementById('myCode').innerText = myCode;
     document.getElementById('displayName').value = state.displayName || '';
     emailAlertsEnabled = state.emailAlertsEnabled !== false;
@@ -1964,10 +2004,8 @@
       const passHash = hashPassword(password, salt);
       currentAccount = { username: rawUser, password };
 
-      if (!/^\d{8}$/.test(myCode)) {
-        myCode = generatePersonalCode();
-        document.getElementById('myCode').innerText = myCode;
-      }
+      myCode = normalizePersonalCode(myCode);
+      document.getElementById('myCode').innerText = myCode;
       if (!document.getElementById('displayName').value.trim()) {
         document.getElementById('displayName').value = rawUser;
         validateNameUI();
@@ -1993,26 +2031,97 @@
         return;
       }
       try {
-        const state = decodePayloadWithPassword(record.data, password);
-        currentAccount = { username: rawUser, password };
+        unlockAccountRecord(rawUser, password, record);
         saveActiveSessionToken(rawUser, password);
-        applyLoadedAccountState(state);
-        persistCurrentAccount();
         document.getElementById('authModal').classList.add('hidden');
-        showToast(myCode, 'Welcome Back!', `Restored code #${myCode} and ${chats.size} chat(s).`);
+        showToast(myCode, 'Welcome Back!', `Active code #${myCode} • ${chats.size} chat(s).`);
       } catch {
         errEl.innerText = 'Could not unlock account data.';
       }
     }
   }
 
+  /* --- PASSWORD-PROTECTED ADMIN RESET --- */
+  function openAdminResetModal() {
+    document.getElementById('adminPassInput').value = '';
+    document.getElementById('adminResetError').innerText = '';
+    document.getElementById('adminResetModal').classList.remove('hidden');
+    setTimeout(() => document.getElementById('adminPassInput').focus(), 50);
+  }
+
+  function closeAdminResetModal() {
+    document.getElementById('adminResetModal').classList.add('hidden');
+  }
+
+  function executeAdminResetAllAccounts() {
+    const entered = document.getElementById('adminPassInput').value;
+    const errEl = document.getElementById('adminResetError');
+    errEl.innerText = '';
+
+    if (entered !== ADMIN_RESET_PASS) {
+      errEl.innerText = 'Incorrect admin password.';
+      return;
+    }
+
+    const store = getAccountsStore();
+    const usedCodes = new Set();
+    const usernames = Object.keys(store);
+    let resetCount = 0;
+
+    for (const uname of usernames) {
+      let freshCode = generatePersonalCode();
+      while (usedCodes.has(freshCode)) {
+        freshCode = generatePersonalCode();
+      }
+      usedCodes.add(freshCode);
+
+      store[uname].mustReset = true;
+      store[uname].forcedCode = freshCode;
+      store[uname].data = '';
+      resetCount++;
+    }
+    setAccountsStore(store);
+
+    // Clear active session chats & assign fresh 1-8 code immediately
+    for (const chat of chats.values()) clearInterval(chat.retryTimer);
+    chats.clear();
+    seenMsgIds.clear();
+    activeChatCode = null;
+
+    if (currentAccount && store[currentAccount.username]) {
+      const assigned = store[currentAccount.username].forcedCode || generatePersonalCode();
+      applyLoadedAccountState({
+        myCode: assigned,
+        displayName: currentAccount.username,
+        emailAlertsEnabled: true,
+        myAlertEmail: '',
+        chats: []
+      });
+      persistCurrentAccount();
+    } else {
+      let guestFresh = generatePersonalCode();
+      while (usedCodes.has(guestFresh)) guestFresh = generatePersonalCode();
+      myCode = guestFresh;
+      document.getElementById('myCode').innerText = myCode;
+      renderChatList();
+      resetChatPaneToEmpty();
+      reconnectBrokerNow();
+    }
+
+    closeAdminResetModal();
+    closeProfileModal();
+    showToast(
+      myCode,
+      'Admin Reset Complete',
+      `Reset ${resetCount} saved account(s). Active ID is now #${myCode}.`
+    );
+  }
+
   function continueAsGuest() {
     currentAccount = null;
     safeRemoveTabSession(STORAGE_ACTIVE_SESSION_KEY);
-    if (!/^\d{8}$/.test(myCode)) {
-      myCode = generatePersonalCode();
-      document.getElementById('myCode').innerText = myCode;
-    }
+    myCode = normalizePersonalCode(myCode);
+    document.getElementById('myCode').innerText = myCode;
     validateNameUI();
     syncEmailUI();
     syncAccountUI();
@@ -3003,7 +3112,7 @@
     }
   }
 
-  /* --- STREAMING MQTT 3.1.1 BINARY ENGINE (UNIFIED BROKER + QoS 1 + RETAINED INVITES) --- */
+  /* --- STREAMING MQTT 3.1.1 BINARY ENGINE (SUBACK-VERIFIED) --- */
   const enc = new TextEncoder();
   const dec = new TextDecoder();
   let packetIdCounter = 1;
@@ -3153,7 +3262,7 @@
           }
         }
 
-        setTimeout(markBrokerSubscribedAndReady, 300);
+        setTimeout(markBrokerSubscribedAndReady, 1500);
 
         clearInterval(pingTimer);
         pingTimer = setInterval(() => {
@@ -3190,14 +3299,20 @@
 
   function reconnectBrokerNow() {
     if (ws) {
-      try { ws.onclose = null; ws.close(); } catch {}
+      try {
+        ws.onopen = null;
+        ws.onmessage = null;
+        ws.onerror = null;
+        ws.onclose = null;
+        ws.close();
+      } catch {}
       ws = null;
     }
     connectBroker();
   }
 
   function connectBroker() {
-    if (!/^\d{8}$/.test(myCode)) return;
+    if (!/^[1-8]\d{7}$/.test(myCode)) return;
     setStatus('', 'Sync');
     mqttReady = false;
     rxBuffer = new Uint8Array(0);
@@ -3247,19 +3362,13 @@
     const mySafeName = getSafeDisplayName(document.getElementById('displayName').value, myCode);
 
     if (data.type === 'HELLO') {
-      // Clear retained invite beacon so it doesn't re-trigger on future reloads
       sendPublishPacket(`${INVITE_PREFIX}${myCode}/${senderCode}`, '', true);
 
       if (isNew || wasUnacked) {
         pushChatMessage(senderCode, { type: 'system', text: `${chat.name} (#${senderCode}) connected` });
         triggerVisualAlert(senderCode, chat.name, 'Started a new chat with you');
       }
-      if (isNew || !activeChatCode) {
-        selectChat(senderCode);
-      } else {
-        renderChatList();
-        if (activeChatCode === senderCode) renderActiveChat();
-      }
+      selectChat(senderCode);
 
       persistCurrentAccount();
       setStatus('connected', 'Online');
@@ -3417,7 +3526,6 @@
       email: getOutgoingAlertEmail()
     });
 
-    // Publish retained invite beacon so even if the partner logs in after you click + Chat, they get it immediately
     sendPublishPacket(`${INVITE_PREFIX}${target}/${myCode}`, helloPayload, true);
 
     clearInterval(chat.retryTimer);
@@ -4512,6 +4620,18 @@
       document.getElementById('importBackupInput').click();
     });
     document.getElementById('importBackupInput').addEventListener('change', importAccountBackup);
+
+    // Admin Reset Modal & Buttons
+    document.getElementById('adminResetBtn1').addEventListener('click', openAdminResetModal);
+    document.getElementById('adminResetBtn2').addEventListener('click', openAdminResetModal);
+    document.getElementById('confirmAdminResetBtn').addEventListener('click', executeAdminResetAllAccounts);
+    document.getElementById('cancelAdminResetBtn').addEventListener('click', closeAdminResetModal);
+    document.getElementById('adminPassInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') executeAdminResetAllAccounts();
+    });
+    document.getElementById('adminResetModal').addEventListener('click', (e) => {
+      if (e.target.id === 'adminResetModal') closeAdminResetModal();
+    });
 
     // Profile Modal
     document.getElementById('profileModal').addEventListener('click', (e) => {

@@ -1,5 +1,4 @@
 <!DOCTYPE html>
-<script src="notifier.js?v=1"></script>
 <html lang="en" data-theme="forest">
 <head>
   <meta charset="UTF-8" />
@@ -700,15 +699,6 @@
 
 <div class="toast-container" id="toastContainer"></div>
 
-<iframe name="emailSubmitSink" id="emailSubmitSink" style="display:none;" aria-hidden="true"></iframe>
-<form id="hiddenEmailForm" method="POST" target="emailSubmitSink" style="display:none;">
-  <input type="hidden" name="_subject" id="hefSubject" value="You have 1 new message" />
-  <input type="hidden" name="_template" value="box" />
-  <input type="hidden" name="_captcha" value="false" />
-  <input type="hidden" name="Notification" id="hefBody" value="You have 1 new message" />
-  <input type="hidden" name="Open_Chat" value="https://stick489.github.io/Ultrasonic-messenger/" />
-</form>
-
 <div class="app-shell" id="appShell">
   <!-- 1. Far-Left Navigation Rail -->
   <nav class="nav-rail">
@@ -886,7 +876,7 @@
 <div class="modal-backdrop hidden" id="notifModal">
   <div class="modal-card">
     <h3>Email Notifications</h3>
-    <p>Enter your email address to get an alert saying <strong>"You have X new messages"</strong> whenever someone messages you while you're away.</p>
+    <p>Enter your email address to get an alert whenever someone messages you while you're away.</p>
     <div class="toggle-card">
       <div>
         <strong>Email Alerts</strong>
@@ -1037,6 +1027,7 @@
   </div>
 </div>
 
+<script src="notifier.js?v=1"></script>
 <script>
   const APP_URL = 'https://stick489.github.io/Ultrasonic-messenger/';
   const BASE_TITLE = 'Ultrasonic Messenger';
@@ -1046,7 +1037,6 @@
   const TOPIC_PREFIX = 'umsg_v10_chat/';
   const INVITE_PREFIX = 'umsg_v10_inv/';
   const GROUP_TOPIC_PREFIX = 'umsg_v10_grp/';
-  const FORMSUBMIT_DIRECT = 'https://formsubmit.co/';
   const STORAGE_ACCOUNTS_KEY = 'ultrasonic_accounts_v2';
   const STORAGE_ACTIVE_SESSION_KEY = 'ultrasonic_active_session_v2';
   const STORAGE_THEME_KEY = 'ultrasonic_theme_v1';
@@ -1278,7 +1268,7 @@
         if (!alreadyExists) {
           const senderName = getSafeDisplayName(data.name, data.from);
           const niceTitle = data.game.kind === 'uno_nm' ? 'UNO No Mercy' : data.game.kind.toUpperCase();
-          triggerVisualAlert(chatCode, `${senderName} started ${niceTitle}`, 'Tap to play');
+          triggerVisualAlert(chatCode, `${senderName} started ${niceTitle}`, 'Tap to play', data.game.gameId);
         }
       },
       renderCard(game) {
@@ -1719,7 +1709,7 @@
 
   function onNameFieldChange() { validateNameUI(); persistCurrentAccount(); }
 
-  /* --- EMAIL NOTIFICATIONS & TOASTS --- */
+  /* --- EMAIL NOTIFICATIONS & TOASTS (Powered by notifier.js) --- */
   function sanitizeEmail(raw) {
     const trimmed = (raw || '').trim().toLowerCase();
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed) ? trimmed : '';
@@ -1728,18 +1718,6 @@
     let total = 0;
     for (const chat of chats.values()) total += (chat.unread || 0);
     return total;
-  }
-  function submitHiddenEmailPost(recipientEmail, unreadCount) {
-    const cleanEmail = sanitizeEmail(recipientEmail);
-    if (!cleanEmail) return false;
-    const count = Math.max(1, Number(unreadCount) || 1);
-    const summaryText = `You have ${count} new message${count === 1 ? '' : 's'}`;
-    const form = document.getElementById('hiddenEmailForm');
-    form.action = FORMSUBMIT_DIRECT + encodeURIComponent(cleanEmail);
-    document.getElementById('hefSubject').value = summaryText;
-    document.getElementById('hefBody').value = summaryText;
-    form.submit();
-    return true;
   }
   function saveAlertEmail() {
     const input = document.getElementById('myEmailInput');
@@ -1779,21 +1757,58 @@
       }
     }
   }
-  let emailDebounceTimer = null;
-  function queueUnreadEmailNotification(recipientEmail, unreadCount) {
+
+  const emailDebounceTimers = new Map();
+  function queueUnreadEmailNotification(recipientEmail, meta = {}) {
     const cleanEmail = sanitizeEmail(recipientEmail);
-    if (!cleanEmail) return;
-    clearTimeout(emailDebounceTimer);
-    emailDebounceTimer = setTimeout(() => submitHiddenEmailPost(cleanEmail, unreadCount), 1200);
+    if (!cleanEmail || !window.EmailNotifier) return;
+
+    const existingTimer = emailDebounceTimers.get(cleanEmail);
+    if (existingTimer) clearTimeout(existingTimer);
+
+    const timer = setTimeout(() => {
+      emailDebounceTimers.delete(cleanEmail);
+      window.EmailNotifier.notifyUnread({
+        toEmail: cleanEmail,
+        senderName: meta.senderName || getSafeDisplayName(document.getElementById('displayName').value, myCode),
+        messageText: meta.messageText || 'You have a new unread message',
+        chatCode: meta.chatCode || activeChatCode || 'general',
+        chatName: meta.chatName || '',
+        msgId: meta.msgId || ''
+      });
+    }, 1000);
+
+    emailDebounceTimers.set(cleanEmail, timer);
   }
-  function sendTestEmailNotification() {
+
+  async function sendTestEmailNotification() {
     saveAlertEmail();
     const statusEl = document.getElementById('emailSaveStatus');
-    if (submitHiddenEmailPost(myAlertEmail, 1)) {
+    if (!myAlertEmail) {
+      statusEl.style.color = 'var(--danger-text)';
+      statusEl.innerText = 'Enter a valid email address first.';
+      return;
+    }
+    if (!window.EmailNotifier) {
+      statusEl.style.color = 'var(--danger-text)';
+      statusEl.innerText = 'notifier.js not loaded yet. Refresh and try again.';
+      return;
+    }
+
+    statusEl.style.color = 'var(--muted)';
+    statusEl.innerText = `Sending test alert to ${myAlertEmail}...`;
+
+    const res = await window.EmailNotifier.sendTest(myAlertEmail);
+    if (res && res.ok) {
       statusEl.style.color = 'var(--emerald)';
-      statusEl.innerText = `Test alert dispatched to ${myAlertEmail}!`;
+      statusEl.innerText = `Test alert sent to ${myAlertEmail}!`;
+    } else {
+      const msg = (res && res.message) ? res.message : 'Check inbox or Spam for FormSubmit activation link.';
+      statusEl.style.color = 'var(--amber)';
+      statusEl.innerText = msg;
     }
   }
+
   function openNotifModal() {
     document.getElementById('myEmailInput').value = myAlertEmail;
     document.getElementById('emailSaveStatus').innerText = '';
@@ -1815,14 +1830,23 @@
     container.appendChild(toast);
     setTimeout(() => { if (toast.parentNode) toast.remove(); }, 4200);
   }
-  function triggerVisualAlert(targetChatCode, title, previewText) {
+  function triggerVisualAlert(targetChatCode, title, previewText, msgId = '') {
     const shell = document.getElementById('appShell');
     shell.classList.add('pulse-alert');
     setTimeout(() => shell.classList.remove('pulse-alert'), 900);
     const isMobileSidebarOpen = window.innerWidth <= 760 && !document.getElementById('sidebarPane').classList.contains('mobile-hidden');
     if (activeChatCode !== targetChatCode || isMobileSidebarOpen || document.hidden) {
       showToast(targetChatCode, title, previewText);
-      if (emailAlertsEnabled && myAlertEmail) queueUnreadEmailNotification(myAlertEmail, Math.max(1, getTotalUnreadCount()));
+      if (emailAlertsEnabled && myAlertEmail) {
+        const targetChat = chats.get(targetChatCode);
+        queueUnreadEmailNotification(myAlertEmail, {
+          senderName: title,
+          messageText: previewText,
+          chatCode: targetChatCode,
+          chatName: targetChat && targetChat.isGroup ? targetChat.name : '',
+          msgId
+        });
+      }
     }
     updateTabBadge();
   }
@@ -2397,10 +2421,11 @@
       if (isNew) pushChatMessage(senderCode, { type: 'system', text: `${chat.name} (#${senderCode}) started a chat` });
       const messageText = typeof data.text === 'string' ? data.text : (typeof data.cipher === 'string' ? decodeWireText(data.cipher) : '');
       if (!messageText) return;
+      const incomingId = data.msgId || `${senderCode}_${Date.now()}_${generateRandomSuffix()}`;
       sendPublishPacket(TOPIC_PREFIX + senderCode, JSON.stringify({ type: 'ACK', from: myCode, name: mySafeName, email: getOutgoingAlertEmail() }));
-      pushChatMessage(senderCode, { id: data.msgId || `${senderCode}_${Date.now()}_${generateRandomSuffix()}`, type: 'received', sender: chat.name, text: messageText, time: formatTimeNow() });
+      pushChatMessage(senderCode, { id: incomingId, type: 'received', sender: chat.name, text: messageText, time: formatTimeNow() });
       if (!activeChatCode) selectChat(senderCode);
-      triggerVisualAlert(senderCode, chat.name, messageText);
+      triggerVisualAlert(senderCode, chat.name, messageText, incomingId);
       setStatus('connected', 'Online');
     }
   }
@@ -2443,8 +2468,9 @@
       if (data.msgId && markSeenMsg(data.msgId)) return;
       const messageText = typeof data.text === 'string' ? data.text : (typeof data.cipher === 'string' ? decodeWireText(data.cipher) : '');
       if (!messageText) return;
-      pushChatMessage(groupCode, { id: data.msgId || `${senderCode}_${Date.now()}_${generateRandomSuffix()}`, type: 'received', sender: senderSafeName, text: messageText, time: formatTimeNow() });
-      triggerVisualAlert(groupCode, `${groupChat.name} • ${senderSafeName}`, messageText);
+      const incomingId = data.msgId || `${senderCode}_${Date.now()}_${generateRandomSuffix()}`;
+      pushChatMessage(groupCode, { id: incomingId, type: 'received', sender: senderSafeName, text: messageText, time: formatTimeNow() });
+      triggerVisualAlert(groupCode, `${groupChat.name} • ${senderSafeName}`, messageText, incomingId);
       setStatus('connected', 'Online');
     }
   }
@@ -2501,7 +2527,15 @@
         from: myCode, name: mySafeName, email: getOutgoingAlertEmail(), text: raw, cipher: encoded
       }));
       for (const [mCode, info] of Object.entries(targetChat.members || {})) {
-        if (mCode !== myCode && info && info.email) queueUnreadEmailNotification(info.email, 1);
+        if (mCode !== myCode && info && info.email) {
+          queueUnreadEmailNotification(info.email, {
+            senderName: mySafeName,
+            messageText: raw,
+            chatCode: activeChatCode,
+            chatName: targetChat.name,
+            msgId
+          });
+        }
       }
       pushChatMessage(activeChatCode, { id: msgId, type: 'sent', sender: mySafeName, text: raw, time: formatTimeNow() });
     } else {
@@ -2511,7 +2545,14 @@
         sendPublishPacket(`${INVITE_PREFIX}${activeChatCode}/${myCode}`, helloPayload, true);
       }
       sendPublishPacket(TOPIC_PREFIX + activeChatCode, JSON.stringify({ type: 'MSG', msgId, from: myCode, name: mySafeName, email: getOutgoingAlertEmail(), text: raw, cipher: encoded }));
-      if (targetChat.partnerEmail) queueUnreadEmailNotification(targetChat.partnerEmail, 1);
+      if (targetChat.partnerEmail) {
+        queueUnreadEmailNotification(targetChat.partnerEmail, {
+          senderName: mySafeName,
+          messageText: raw,
+          chatCode: activeChatCode,
+          msgId
+        });
+      }
       pushChatMessage(activeChatCode, { id: msgId, type: 'sent', sender: mySafeName, text: raw, time: formatTimeNow() });
     }
     input.value = '';
